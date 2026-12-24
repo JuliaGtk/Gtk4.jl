@@ -52,7 +52,7 @@ libs = ["glib", "gobject", "gio", "cairo", "gdkpixbuf", "pango", "pangocairo", "
 
 mktempdir() do dir
     tmp_gen = mkpath(joinpath(dir, "gen"))
-    out = mkpath(joinpath(dir, "src", "gen"))
+    outs = [mkpath(joinpath(dir, pkg, "src", "gen")) for pkg in ("", "GObjects", "GdkPixbufs", "Pango")]
     for lib in libs
         cp(joinpath(gen_dir, "gen_$lib.jl"), joinpath(tmp_gen, "gen_$lib.jl"))
     end
@@ -69,8 +69,10 @@ mktempdir() do dir
         @test ok
     end
 
-    files = readdir(out; join = true)
-    @test !isempty(files)
+    @testset "$out has output" for out in relpath.(outs, dir)
+        @test !isempty(readdir(joinpath(dir, out)))
+    end
+    files = reduce(vcat, readdir.(outs; join = true))
     @testset "$(basename(f)) parses" for f in files
         ex = Meta.parseall(read(f, String); filename = f)
         @test !any(a -> Meta.isexpr(a, (:error, :incomplete)), ex.args)

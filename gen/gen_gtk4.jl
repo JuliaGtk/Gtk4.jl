@@ -1,10 +1,13 @@
 using GI, EzXML
 GI.prepend_search_path("/usr/lib64/girepository-1.0")
+# Directory containing the GTK .gir and .typelib files; see README.md.
+gtk_prefix = get(ENV, "GTK_PREFIX", "/usr")
+GI.prepend_search_path("$gtk_prefix/lib64/girepository-1.0")
 
 path="../src/gen"
 
 ns = GINamespace(:Gtk,"4.0")
-d = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
+d = readxml("$gtk_prefix/share/gir-1.0/$(GI.ns_id(ns)).gir")
 
 GI.export_consts!(ns, path, "gtk4", []; doc_xml = d, exclude_deprecated = false)
 

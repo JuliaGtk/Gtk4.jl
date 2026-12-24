@@ -5,7 +5,7 @@ printstyled("Generating code for Gio\n";bold=true)
 
 toplevel, exprs, exports = GI.output_exprs()
 
-path="../src/gen"
+path="../GObjects/src/gen"
 
 ns = GINamespace(:Gio,"2.0")
 d = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")

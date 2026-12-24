@@ -5,7 +5,7 @@ the Julia Base library) and machinery for applications, such as actions and menu
 
 ## Actions and action groups
 ```@docs
-Gtk4.GLib.GSimpleAction(::AbstractString)
+Gtk4.GLib.GSimpleAction
 Gtk4.GLib.add_action
 Gtk4.GLib.add_stateful_action
 Gtk4.GLib.set_state
@@ -20,7 +20,7 @@ Gtk4.GLib.GMenuItem(::Any)
 ## GApplication
 
 ```@docs
-Gtk4.GLib.GApplication(::Any,::Any)
+Gtk4.GLib.GApplication
 Gtk4.GLib.run
 ```
 
