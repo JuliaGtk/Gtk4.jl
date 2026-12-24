@@ -29,10 +29,7 @@ begin
         function GdkPixbufFormat(ref::Ptr{T}, own::Bool = false) where T <: Union{GBoxed, _GdkPixbufFormat}
             x = new(ref)
             if own
-                finalizer(x) do x
-                    GLib.delboxed
-                    x
-                end
+                finalizer(GLib.delboxed, x)
             end
             x
         end

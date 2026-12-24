@@ -96,10 +96,7 @@ function decl(structinfo::GIStructInfo,force_opaque=false)
                 #println("constructing ",$(QuoteNode(gstructname)), " ",own)
                 x = new(ref)
                 if own
-                    finalizer(x) do x
-                        GLib.delboxed(x)
-                        #@async println("finalized ",$gstructname)
-                    end
+                    finalizer(GLib.delboxed, x)
                 end
                 x
             end
@@ -955,9 +952,9 @@ const libnames = Dict("libglib"=>:libglib, "libgobject"=>:libgobject,
                  "libgtk-4"=>:libgtk4, "libaravis"=>:libaravis,
                  "libadwaita"=>:libadwaita, "libgtksourceview-5"=>:libgtksourceview)
 function symbol_from_lib(libname)
-    ks = collect(keys(libnames))
-    k=findfirst(n->occursin(n, libname), ks)
-    isnothing(k) ? libname : libnames[ks[k]]
+    # Longest match wins: some keys are prefixes of others (libpango, libpangocairo).
+    ks = filter(k -> occursin(k, libname), collect(keys(libnames)))
+    isempty(ks) ? libname : libnames[argmax(length, ks)]
 end
 
 function make_ccall(slib::Union{String,Symbol}, id, rtype, args)

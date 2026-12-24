@@ -2,6 +2,9 @@ using Test
 
 using GI, EzXML
 
+# Glib_jll does not include typelibs, so use the ones installed on the system.
+GI.prepend_search_path("/usr/lib64/girepository-1.0")
+
 @testset "GObject" begin
 
 ns0=GI.GINamespace(:GLib,"2.0")
@@ -22,12 +25,58 @@ a=ns[:Action]
 
 show(ns[:AsyncReadyCallback])
 
+# The order and the presence of other namespaces, such as GModule, depend on the GLib version.
 deps = GI.get_dependencies(ns)
-@test deps == ["GObject-2.0","GLib-2.0"]
+@test ["GObject-2.0","GLib-2.0"] ⊆ deps
 
 deps = GI.get_immediate_dependencies(ns)
-@test deps == ["GObject-2.0"]
+@test "GObject-2.0" in deps
+@test deps ⊆ GI.get_dependencies(ns)
 
-include("../../gen/gen_all.jl")
+end
+
+@testset "Library names" begin
+
+@test GI.symbol_from_lib("libpango-1.0.so.0") === :libpango
+@test GI.symbol_from_lib("libpangocairo-1.0.so.0") === :libpangocairo
+@test GI.symbol_from_lib("libpangoft2-1.0.so.0") === :libpangoft
+@test GI.symbol_from_lib("libunknown.so.0") == "libunknown.so.0"
+
+end
+
+# Run the scripts in `gen` on a copy so that the generated code in the repository is left alone.
+@testset "Code generation" begin
+
+gen_dir = joinpath(@__DIR__, "..", "..", "gen")
+libs = ["glib", "gobject", "gio", "cairo", "gdkpixbuf", "pango", "pangocairo", "graphene", "gsk", "gdk4", "gtk4"]
+
+mktempdir() do dir
+    tmp_gen = mkpath(joinpath(dir, "gen"))
+    outs = [mkpath(joinpath(dir, pkg, "src", "gen")) for pkg in ("", "GObjects", "GdkPixbufs", "Pango")]
+    for lib in libs
+        cp(joinpath(gen_dir, "gen_$lib.jl"), joinpath(tmp_gen, "gen_$lib.jl"))
+    end
+
+    # Each library must be generated in its own Julia session.
+    results = asyncmap(libs; ntasks = min(4, Sys.CPU_THREADS)) do lib
+        log = joinpath(dir, "$lib.log")
+        cmd = `$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) gen_$lib.jl`
+        ok = success(pipeline(Cmd(cmd; dir = tmp_gen); stdout = log, stderr = log))
+        ok || println("gen_$lib.jl failed:\n", read(log, String))
+        ok
+    end
+    @testset "$lib" for (lib, ok) in zip(libs, results)
+        @test ok
+    end
+
+    @testset "$out has output" for out in relpath.(outs, dir)
+        @test !isempty(readdir(joinpath(dir, out)))
+    end
+    files = reduce(vcat, readdir.(outs; join = true))
+    @testset "$(basename(f)) parses" for f in files
+        ex = Meta.parseall(read(f, String); filename = f)
+        @test !any(a -> Meta.isexpr(a, (:error, :incomplete)), ex.args)
+    end
+end
 
 end

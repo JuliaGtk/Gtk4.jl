@@ -278,12 +278,12 @@ function bytestring_array(ptr)
 end
 
 function get_dependencies(ns)
-    ret = ccall((:gi_repository_get_dependencies, libgi), Ptr{Ptr{UInt8}}, (Ptr{GIRepository}, Cstring), repo, ns)
+    ret = ccall((:gi_repository_get_dependencies, libgi), Ptr{Ptr{UInt8}}, (Ptr{GIRepository}, Cstring, Ptr{Csize_t}), repo, ns, C_NULL)
     bytestring_array(ret)
 end
 
 function get_immediate_dependencies(ns)
-    ret = ccall((:gi_repository_get_immediate_dependencies, libgi), Ptr{Ptr{UInt8}}, (Ptr{GIRepository}, Cstring), repo, ns)
+    ret = ccall((:gi_repository_get_immediate_dependencies, libgi), Ptr{Ptr{UInt8}}, (Ptr{GIRepository}, Cstring, Ptr{Csize_t}), repo, ns, C_NULL)
     bytestring_array(ret)
 end
 

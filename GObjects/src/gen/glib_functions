@@ -2263,6 +2263,11 @@ begin
         ret = ccall(("g_thread_yield", libglib), Nothing, ())
         nothing
     end
+    function timeout_source_new_ns(_interval::Integer)
+        ret = ccall(("g_timeout_source_new_ns", libglib), Ptr{_GSource}, (UInt64,), _interval)
+        ret2 = convert(GSourceLike, ret, true)
+        ret2
+    end
     function try_malloc(_n_bytes::Integer)
         ret = ccall(("g_try_malloc", libglib), Ptr{Nothing}, (UInt64,), _n_bytes)
         ret2 = convert(Nothing, ret)
