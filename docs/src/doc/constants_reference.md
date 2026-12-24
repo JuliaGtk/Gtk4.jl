@@ -14,7 +14,7 @@ Modules = [Gtk4.GdkPixbufs]
 Order   = [:constant]
 ```
 
-### Gtk4.GLib
+### GObjects (`Gtk4.GLib`)
 
 ```@autodocs
 Modules = [Gtk4.GLib]

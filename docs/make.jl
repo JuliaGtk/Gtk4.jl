@@ -12,7 +12,7 @@ makedocs(
         prettyurls = get(ENV, "CI", nothing) == "true",
         size_threshold_ignore = ["doc/Gtk4_types_reference.md", "doc/GLib_types_reference.md", "doc/GLib_reference.md","doc/reference.md","doc/constants_reference.md"]
     ),
-    modules = [Gtk4],
+    modules = [Gtk4, Gtk4.GObjects],
     sitename = "Gtk4.jl",
     authors = "...",
     pages = [
@@ -37,7 +37,8 @@ makedocs(
                     ],
         "Howto" => ["howto/nonreplusage.md",
                     "howto/async.md",
-                    "howto/sysimage.md"
+                    "howto/sysimage.md",
+                    "howto/gobjects.md"
                     ],
         "Gtk.jl to Gtk4.jl" => "diff3to4.md",
         "Reference" => ["doc/reference.md",

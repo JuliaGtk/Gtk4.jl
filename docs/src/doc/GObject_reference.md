@@ -26,6 +26,7 @@ Gtk4.GLib.gtk_propertynames
 ## Signals
 
 ```@docs
+Gtk4.GLib.signal_connect
 Gtk4.GLib.signal_handler_is_connected
 Gtk4.GLib.signal_handler_disconnect
 Gtk4.GLib.signal_handler_block
@@ -45,4 +46,17 @@ These functions are not typically needed by most users.
 ```@docs
 Gtk4.GLib.g_type
 Gtk4.GLib.find_leaf_type
+```
+
+### Registering types from other packages
+
+These functions are used by packages that wrap other GObject-based libraries. See
+[Wrapping other libraries](@ref).
+
+```@docs
+Gtk4.GLib.register_g_type_provider!
+Gtk4.GLib.register_signal_provider!
+Gtk4.GLib.register_g_type!
+Gtk4.GLib.register_signals!
+Gtk4.GLib.register_signal_types!
 ```

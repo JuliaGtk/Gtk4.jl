@@ -261,7 +261,7 @@ Sets the preference `"C_message_handling"` to "suppress_all", which intercepts a
 messages from the C libraries and stores them in an internal buffer. This setting
 will take effect the next time Julia is started.
 
-The stored messages can be found in `GLib.C_message_buffer`.
+The stored messages can be found in `GObjects.C_message_buffer`.
 
 See also [`show_C_messages`](@ref).
 """

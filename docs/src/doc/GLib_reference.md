@@ -1,10 +1,15 @@
 # GLib Reference
 
-The GLib submodule wraps functions and types in the [GLib](https://docs.gtk.org/gLib) (libglib), [GObject](https://docs.gtk.org/gobject) (libgobject),
+The GObjects package, which is available in Gtk4.jl as `Gtk4.GLib`, wraps functions and types in the [GLib](https://docs.gtk.org/glib) (libglib), [GObject](https://docs.gtk.org/gobject) (libgobject),
 and [Gio](https://docs.gtk.org/gio) (libgio) C libraries. Julia users probably don't care where things are defined
 in the C libraries, but we organize things in this documentation according to that same
 scheme to mirror the [C API documentation](https://docs.gtk.org), which is the ultimate
 source of information for understanding how and why things work.
+
+`Gtk4.GLib` and `GObjects` are two names for the same module, so `Gtk4.GLib.start_main_loop`
+and `GObjects.start_main_loop` are the same function. Docstrings in this reference are listed
+under the name `GObjects`. To use the package on its own, see
+[Using GObjects without Gtk4](@ref).
 
 The GLib library contains functions and types that are useful for writing C code, but most
 are not useful in Julia because they duplicate functionality in Julia's Base library. The

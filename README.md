@@ -7,13 +7,20 @@
 
 GUI building using [GTK](https://www.gtk.org) version 4. See [Gtk.jl](https://github.com/JuliaGraphics/Gtk.jl) for an unmaintained Julia package that wraps GTK version 3. **Note that Gtk.jl and Gtk4.jl cannot be imported in the same Julia session.**
 
-This package builds on Gtk.jl but uses GObject introspection to support more of the functionality of the GTK library and its dependencies. Libraries that are wrapped by this package include [libglib](https://docs.gtk.org/glib/), [libgobject](https://docs.gtk.org/gobject/), and [libgio](https://docs.gtk.org/gio/) (all in the `GLib` submodule), [libpango](https://docs.gtk.org/Pango/) (in the separate `Pango` package, also available as `Gtk4.Pango`), [libgdkpixbuf](https://docs.gtk.org/gdk-pixbuf/) (in the separate `GdkPixbufs` package, also available as `Gtk4.GdkPixbufLib`), and [libgdk4](https://docs.gtk.org/gdk4/), [libgsk4](https://docs.gtk.org/gsk4/), and [libgtk4](https://docs.gtk.org/gtk4/) (in the main `Gtk4` module). GObject introspection for Julia is implemented using [GI.jl](https://github.com/JuliaGtk/Gtk4.jl/tree/main/GI), which is also hosted in this repository.
+The packages in this repo build on Gtk.jl but use GObject introspection to support more of the functionality of the GTK library and its dependencies. The libraries are wrapped by the following packages:
+
+- [`GObjects`](https://github.com/JuliaGtk/Gtk4.jl/tree/main/GObjects): [libglib](https://docs.gtk.org/glib/), [libgobject](https://docs.gtk.org/gobject/), and [libgio](https://docs.gtk.org/gio/). Exported by `Gtk4` as `GLib` for backwards compatibility.
+- `Pango`: [libpango](https://docs.gtk.org/Pango/). Also available as `Gtk4.Pango`.
+- `GdkPixbufs`: [libgdkpixbuf](https://docs.gtk.org/gdk-pixbuf/). Also available as `Gtk4.GdkPixbufLib`.
+- `Gtk4`: [libgdk4](https://docs.gtk.org/gdk4/), [libgsk4](https://docs.gtk.org/gsk4/), and [libgtk4](https://docs.gtk.org/gtk4/).
+
+GObject introspection for Julia is implemented using [GI.jl](https://github.com/JuliaGtk/Gtk4.jl/tree/main/GI), which is also hosted in this repository.
 
 Documentation for the master branch version of this package can be found [here](https://juliagtk.github.io/Gtk4.jl/dev/). Example code can be found [here](https://github.com/JuliaGtk/Gtk4.jl/tree/main/examples). Complete GTK documentation is available at [https://www.gtk.org/docs](https://www.gtk.org/docs).
 
 ## Package scope and alternatives
 
-This package is intended to be a relatively thin wrapper of the GTK library based largely on GObject introspection, analogous to [PyGObject](https://pypi.org/project/PyGObject/). Using it beyond simple widgets requires some knowledge of the GTK API (the Gtk4.jl [documentation](https://juliagtk.github.io/Gtk4.jl/dev/) covers a small fraction of the API available through introspection). It is also very possible to crash or freeze Julia if you're not careful.
+These packages are intended to be relatively thin wrappers of the GTK library based largely on GObject introspection, analogous to [PyGObject](https://pypi.org/project/PyGObject/). Using it beyond simple widgets requires knowledge of the GTK API (the Gtk4.jl [documentation](https://juliagtk.github.io/Gtk4.jl/dev/) covers a small fraction of the API available through introspection). It is also very possible to crash or freeze Julia if you're not careful.
 
 Other popular packages for creating desktop GUI interfaces include [QML.jl](https://github.com/JuliaGraphics/QML.jl), [Blink.jl](https://github.com/JuliaGizmos/Blink.jl), [Electron.jl](https://github.com/davidanthoff/Electron.jl), and [CImGui.jl](https://github.com/Gnimuc/CImGui.jl).
 

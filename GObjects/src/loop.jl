@@ -139,7 +139,7 @@ Stops the default GLib main loop after the next iteration. If `wait` is true, it
 main loop stops running.
 
 Does not affect loop operation if GApplication's `run()` method is being used instead of
-`GLib.start_main_loop()`.
+`GObjects.start_main_loop()`.
 
 See also [`start_main_loop`](@ref).
 """
@@ -184,7 +184,7 @@ end
 """
     set_uv_loop_integration(s = "auto")
 
-Change Gtk4.jl's libuv loop integration setting. The argument `s` should be "auto" to use Gtk4.jl's default
+Change the libuv loop integration setting. The argument `s` should be "auto" to use the default
 setting or "enabled" or "disabled" to override this. This setting will take effect after restarting Julia.
 
 Enabling libuv loop integration may improve REPL response on some platforms (Mac) but negatively impacts multithreaded
@@ -199,7 +199,7 @@ end
 """
     get_uv_loop_integration() -> String
 
-Get Gtk4.jl's libuv loop integration setting: "auto", "enabled", or "disabled".
+Get the libuv loop integration setting: "auto", "enabled", or "disabled".
 
 See also [`set_uv_loop_integration`](@ref).
 """
@@ -208,14 +208,14 @@ get_uv_loop_integration() = @load_preference("uv_loop_integration", "auto")
 """
     is_uv_loop_integration_enabled() -> Bool
 
-Get whether Gtk4.jl's libuv loop integration is enabled.
+Get whether libuv loop integration is enabled.
 
 See also [`set_uv_loop_integration`](@ref).
 """
 is_uv_loop_integration_enabled() = uv_int_enabled[]
 
 """
-    GApplication(id = nothing, flags = GLib.ApplicationFlags_FLAGS_NONE)
+    GApplication(id = nothing, flags = GObjects.ApplicationFlags_FLAGS_NONE)
 
 Create a `GApplication` with DBus id `id` and flags.
 
