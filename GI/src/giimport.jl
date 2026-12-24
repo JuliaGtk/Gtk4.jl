@@ -97,10 +97,7 @@ function decl(structinfo::GIStructInfo,force_opaque=false)
                 #println("constructing ",$(QuoteNode(gstructname)), " ",own)
                 x = new(ref)
                 if own
-                    finalizer(x) do x
-                        GLib.delboxed(x)
-                        #@async println("finalized ",$gstructname)
-                    end
+                    finalizer(GLib.delboxed, x)
                 end
                 x
             end
