@@ -1044,6 +1044,18 @@ begin
         ret2 = convert(Bool, ret)
         ret2
     end
+    function load_unix_configurations(instance::GKeyFile, _project::Maybe(Union{AbstractString, Symbol}), _etc_subdir::Maybe(Union{AbstractString, Symbol}), _run_subdir::Maybe(Union{AbstractString, Symbol}), _usr_subdir::Maybe(Union{AbstractString, Symbol}), _config_name::Union{AbstractString, Symbol}, _config_suffix::Maybe(Union{AbstractString, Symbol}), _flags)
+        _project_maybe = nothing_to_null(_project)
+        _etc_subdir_maybe = nothing_to_null(_etc_subdir)
+        _run_subdir_maybe = nothing_to_null(_run_subdir)
+        _usr_subdir_maybe = nothing_to_null(_usr_subdir)
+        _config_suffix_maybe = nothing_to_null(_config_suffix)
+        err = err_buf()
+        ret = ccall(("g_key_file_load_unix_configurations", libglib), Cint, (Ptr{GKeyFile}, Cstring, Cstring, Cstring, Cstring, Cstring, Cstring, UInt32, Ptr{Ptr{GError}}), instance, _project_maybe, _etc_subdir_maybe, _run_subdir_maybe, _usr_subdir_maybe, _config_name, _config_suffix_maybe, _flags, err)
+        check_err(err)
+        ret2 = convert(Bool, ret)
+        ret2
+    end
     function remove_comment(instance::GKeyFile, _group_name::Maybe(Union{AbstractString, Symbol}), _key::Maybe(Union{AbstractString, Symbol}))
         _group_name_maybe = nothing_to_null(_group_name)
         _key_maybe = nothing_to_null(_key)
@@ -1528,22 +1540,20 @@ begin
         _match_info = convert(GMatchInfo, _match_info, true)
         (ret2, _match_info)
     end
-    function match_all_full(instance::GRegex, _string, _start_position::Integer, _match_options)
+    function match_all_full(instance::GRegex, _string::Union{AbstractString, Symbol}, _string_len::Integer, _start_position::Integer, _match_options)
         m_match_info = Ref{Ptr{GMatchInfo}}()
-        _string_len = length(_string)
         err = err_buf()
-        ret = ccall(("g_regex_match_all_full", libglib), Cint, (Ptr{GRegex}, Ptr{Cstring}, Int64, Int32, UInt32, Ptr{Ptr{GMatchInfo}}, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, m_match_info, err)
+        ret = ccall(("g_regex_match_all_full", libglib), Cint, (Ptr{GRegex}, Cstring, Int64, Int32, UInt32, Ptr{Ptr{GMatchInfo}}, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, m_match_info, err)
         check_err(err)
         ret2 = convert(Bool, ret)
         _match_info = m_match_info[]
         _match_info = convert(GMatchInfo, _match_info, true)
         (ret2, _match_info)
     end
-    function match_full(instance::GRegex, _string, _start_position::Integer, _match_options)
+    function match_full(instance::GRegex, _string::Union{AbstractString, Symbol}, _string_len::Integer, _start_position::Integer, _match_options)
         m_match_info = Ref{Ptr{GMatchInfo}}()
-        _string_len = length(_string)
         err = err_buf()
-        ret = ccall(("g_regex_match_full", libglib), Cint, (Ptr{GRegex}, Ptr{Cstring}, Int64, Int32, UInt32, Ptr{Ptr{GMatchInfo}}, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, m_match_info, err)
+        ret = ccall(("g_regex_match_full", libglib), Cint, (Ptr{GRegex}, Cstring, Int64, Int32, UInt32, Ptr{Ptr{GMatchInfo}}, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, m_match_info, err)
         check_err(err)
         ret2 = convert(Bool, ret)
         _match_info = m_match_info[]
@@ -1555,29 +1565,26 @@ begin
         ret2 = convert(GRegex, ret, true)
         ret2
     end
-    function replace(instance::GRegex, _string, _start_position::Integer, _replacement::Union{AbstractString, Symbol}, _match_options)
-        _string_len = length(_string)
+    function replace(instance::GRegex, _string::Union{AbstractString, Symbol}, _string_len::Integer, _start_position::Integer, _replacement::Union{AbstractString, Symbol}, _match_options)
         err = err_buf()
-        ret = ccall(("g_regex_replace", libglib), Cstring, (Ptr{GRegex}, Ptr{Cstring}, Int64, Int32, Cstring, UInt32, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _replacement, _match_options, err)
+        ret = ccall(("g_regex_replace", libglib), Cstring, (Ptr{GRegex}, Cstring, Int64, Int32, Cstring, UInt32, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _replacement, _match_options, err)
         check_err(err)
         ret2 = string_or_nothing(ret, true)
         ret2
     end
-    function replace_eval(instance::GRegex, _string, _start_position::Integer, _match_options, _eval::Function)
+    function replace_eval(instance::GRegex, _string::Union{AbstractString, Symbol}, _string_len::Integer, _start_position::Integer, _match_options, _eval::Function)
         _eval_cfunc = @cfunction(GRegexEvalCallback, Cint, (Ptr{GMatchInfo}, Ptr{_GString}, Ref{Function}))
         ref = Ref{Any}(_eval)
         _eval_closure = unsafe_load(convert(Ptr{Ptr{Nothing}}, Base.unsafe_convert(Ptr{Any}, ref)))
-        _string_len = length(_string)
         err = err_buf()
-        ret = ccall(("g_regex_replace_eval", libglib), Cstring, (Ptr{GRegex}, Ptr{Cstring}, Int64, Int32, UInt32, Ptr{Cvoid}, Ptr{Nothing}, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, _eval_cfunc, _eval_closure, err)
+        ret = ccall(("g_regex_replace_eval", libglib), Cstring, (Ptr{GRegex}, Cstring, Int64, Int32, UInt32, Ptr{Cvoid}, Ptr{Nothing}, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, _eval_cfunc, _eval_closure, err)
         check_err(err)
         ret2 = string_or_nothing(ret, true)
         ret2
     end
-    function replace_literal(instance::GRegex, _string, _start_position::Integer, _replacement::Union{AbstractString, Symbol}, _match_options)
-        _string_len = length(_string)
+    function replace_literal(instance::GRegex, _string::Union{AbstractString, Symbol}, _string_len::Integer, _start_position::Integer, _replacement::Union{AbstractString, Symbol}, _match_options)
         err = err_buf()
-        ret = ccall(("g_regex_replace_literal", libglib), Cstring, (Ptr{GRegex}, Ptr{Cstring}, Int64, Int32, Cstring, UInt32, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _replacement, _match_options, err)
+        ret = ccall(("g_regex_replace_literal", libglib), Cstring, (Ptr{GRegex}, Cstring, Int64, Int32, Cstring, UInt32, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _replacement, _match_options, err)
         check_err(err)
         ret2 = string_or_nothing(ret, true)
         ret2
@@ -1592,10 +1599,9 @@ begin
             end
         ret2
     end
-    function split_full(instance::GRegex, _string, _start_position::Integer, _match_options, _max_tokens::Integer)
-        _string_len = length(_string)
+    function split_full(instance::GRegex, _string::Union{AbstractString, Symbol}, _string_len::Integer, _start_position::Integer, _match_options, _max_tokens::Integer)
         err = err_buf()
-        ret = ccall(("g_regex_split_full", libglib), Ptr{Cstring}, (Ptr{GRegex}, Ptr{Cstring}, Int64, Int32, UInt32, Int32, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, _max_tokens, err)
+        ret = ccall(("g_regex_split_full", libglib), Ptr{Cstring}, (Ptr{GRegex}, Cstring, Int64, Int32, UInt32, Int32, Ptr{Ptr{GError}}), instance, _string, _string_len, _start_position, _match_options, _max_tokens, err)
         check_err(err)
         ret2 = begin
                 _len = length_zt(ret)
@@ -1697,6 +1703,11 @@ begin
         ret = ccall(("g_string_free_and_steal", libglib), Cstring, (Ptr{_GString},), reffed_instance)
         ret2 = string_or_nothing(ret, true)
         ret2
+    end
+    function free_deep(instance::GStringLike)
+        reffed_instance = GLib.glib_ref(instance)
+        ret = ccall(("g_string_free_deep", libglib), Nothing, (Ptr{_GString},), reffed_instance)
+        nothing
     end
     function free_to_bytes(instance::GStringLike)
         reffed_instance = GLib.glib_ref(instance)

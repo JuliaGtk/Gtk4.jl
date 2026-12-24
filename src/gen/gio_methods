@@ -1215,8 +1215,9 @@ begin
         ret = ccall(("g_dbus_message_set_destination", libgio), Nothing, (Ptr{GObject}, Cstring), instance, _value_maybe)
         nothing
     end
-    function set_error_name(instance::GDBusMessage, _value::Union{AbstractString, Symbol})
-        ret = ccall(("g_dbus_message_set_error_name", libgio), Nothing, (Ptr{GObject}, Cstring), instance, _value)
+    function set_error_name(instance::GDBusMessage, _value::Maybe(Union{AbstractString, Symbol}))
+        _value_maybe = nothing_to_null(_value)
+        ret = ccall(("g_dbus_message_set_error_name", libgio), Nothing, (Ptr{GObject}, Cstring), instance, _value_maybe)
         nothing
     end
     function set_flags(instance::GDBusMessage, _flags)

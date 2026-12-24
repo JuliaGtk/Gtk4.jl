@@ -281,6 +281,11 @@ begin
         ret2 = Weight(ret)
         ret2
     end
+    function get_width(instance::PangoFontDescription)
+        ret = ccall(("pango_font_description_get_width", libpango), UInt32, (Ptr{PangoFontDescription},), instance)
+        ret2 = Width(ret)
+        ret2
+    end
     function hash(instance::PangoFontDescription)
         ret = ccall(("pango_font_description_hash", libpango), UInt32, (Ptr{PangoFontDescription},), instance)
         ret
@@ -350,6 +355,10 @@ begin
     end
     function set_weight(instance::PangoFontDescription, _weight)
         ret = ccall(("pango_font_description_set_weight", libpango), Nothing, (Ptr{PangoFontDescription}, UInt32), instance, _weight)
+        nothing
+    end
+    function set_width(instance::PangoFontDescription, _width)
+        ret = ccall(("pango_font_description_set_width", libpango), Nothing, (Ptr{PangoFontDescription}, UInt32), instance, _width)
         nothing
     end
     function to_filename(instance::PangoFontDescription)
@@ -1751,6 +1760,11 @@ begin
         ret2 = convert_if_not_null(PangoColor, ret, false)
         ret2
     end
+    function get_components(instance::PangoRenderer)
+        ret = ccall(("pango_renderer_get_components", libpango), UInt32, (Ptr{GObject},), instance)
+        ret2 = RenderComponent(ret)
+        ret2
+    end
     function get_layout(instance::PangoRenderer)
         ret = ccall(("pango_renderer_get_layout", libpango), Ptr{GObject}, (Ptr{GObject},), instance)
         ret2 = convert_if_not_null(PangoLayout, ret, false)
@@ -1777,6 +1791,10 @@ begin
     function set_color(instance::PangoRenderer, _part, _color::Maybe(PangoColorLike))
         _color_maybe = nothing_to_null(_color)
         ret = ccall(("pango_renderer_set_color", libpango), Nothing, (Ptr{GObject}, UInt32, Ptr{_PangoColor}), instance, _part, _color_maybe)
+        nothing
+    end
+    function set_components(instance::PangoRenderer, _components)
+        ret = ccall(("pango_renderer_set_components", libpango), Nothing, (Ptr{GObject}, UInt32), instance, _components)
         nothing
     end
     function set_matrix(instance::PangoRenderer, _matrix::Maybe(PangoMatrixLike))

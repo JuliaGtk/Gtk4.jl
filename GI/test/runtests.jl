@@ -35,6 +35,15 @@ deps = GI.get_immediate_dependencies(ns)
 
 end
 
+@testset "Library names" begin
+
+@test GI.symbol_from_lib("libpango-1.0.so.0") === :libpango
+@test GI.symbol_from_lib("libpangocairo-1.0.so.0") === :libpangocairo
+@test GI.symbol_from_lib("libpangoft2-1.0.so.0") === :libpangoft
+@test GI.symbol_from_lib("libunknown.so.0") == "libunknown.so.0"
+
+end
+
 # Run the scripts in `gen` on a copy so that the generated code in the repository is left alone.
 @testset "Code generation" begin
 
