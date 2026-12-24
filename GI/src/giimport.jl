@@ -37,7 +37,7 @@ end
 # export as a Cenum type
 function decl(enum::GIEnumInfo, incl_typeinit=true)
     enumname=get_name(enum)
-    typ = typetag_primitive[get_storage_type(enum)]
+    typ = typetag_primitive[get_storage_type(enum)+1]
     body = Expr(:macrocall, Symbol("@cenum"), Symbol("nothing"), :($enumname::$typ))
     for (name,val) in get_enum_values(enum)
         val=unsafe_trunc(typ,val)  # sometimes the value returned by GI is outside the range of the enum's type
@@ -50,7 +50,7 @@ end
 # use BitFlags.jl
 function decl(enum::GIFlagsInfo, incl_typeinit=true)
     enumname=get_name(enum)
-    typ = typetag_primitive[get_storage_type(enum)]
+    typ = typetag_primitive[get_storage_type(enum)+1]
     body = Expr(:macrocall, Symbol("@bitflag"), Symbol("nothing"), :($enumname::UInt32))
     seen=UInt32[]
     for (name,val) in get_enum_values(enum)
@@ -97,10 +97,7 @@ function decl(structinfo::GIStructInfo,force_opaque=false)
                 #println("constructing ",$(QuoteNode(gstructname)), " ",own)
                 x = new(ref)
                 if own
-                    finalizer(x) do x
-                        GLib.delboxed(x)
-                        #@async println("finalized ",$gstructname)
-                    end
+                    finalizer(GLib.delboxed, x)
                 end
                 x
             end
@@ -532,10 +529,22 @@ function extract_type(typeinfo::Type{InstanceType}, info::GIStructInfo)
     end
 end
 
+# The integer type used to pass an enum/flags value through a ccall. Use the
+# enum's actual storage type (e.g. Int32 for a signed enum, UInt32 for an
+# unsigned one) rather than always UInt32 so that negative members such as
+# PANGO_SCRIPT_INVALID_CODE (== -1) round-trip correctly. Passing a negative
+# value as UInt32 (or building the Cenum from a UInt32 like 0xffffffff) throws
+# InexactError. Falls back to UInt32 for the (not expected) case of a non-integer
+# storage tag.
+function enum_ccall_type(interf_info::GIEnumOrFlags)
+    t = typetag_primitive[get_storage_type(interf_info)+1]
+    (isa(t, Type) && t <: Integer) ? Symbol(t) : Symbol(UInt32)
+end
+
 function extract_type(typeinfo::GITypeInfo,basetype::Type{T}) where {T<:CEnum.Cenum}
     interf_info = get_interface(typeinfo)
     name = get_name(interf_info)
-    TypeDesc{Type{CEnum.Cenum}}(CEnum.Cenum, :Any, name, Symbol(UInt32))
+    TypeDesc{Type{CEnum.Cenum}}(CEnum.Cenum, :Any, name, enum_ccall_type(interf_info))
 end
 
 function convert_from_c(argname::Symbol, info::ArgInfo, ti::TypeDesc{T}) where {T<:Type{CEnum.Cenum}}
@@ -969,9 +978,9 @@ const libnames = Dict("libglib"=>:libglib, "libgobject"=>:libgobject,
                  "libgtk-4"=>:libgtk4, "libaravis"=>:libaravis,
                  "libadwaita"=>:libadwaita, "libgtksourceview-5"=>:libgtksourceview)
 function symbol_from_lib(libname)
-    ks = collect(keys(libnames))
-    k=findfirst(n->occursin(n, libname), ks)
-    isnothing(k) ? libname : libnames[ks[k]]
+    # Longest match wins: some keys are prefixes of others (libpango, libpangocairo).
+    ks = filter(k -> occursin(k, libname), collect(keys(libnames)))
+    isempty(ks) ? libname : libnames[argmax(length, ks)]
 end
 
 function make_ccall(slib::Union{String,Symbol}, id, rtype, args)

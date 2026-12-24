@@ -31,8 +31,7 @@ begin
             x = new(ref)
             if own
                 finalizer(x) do x
-                    GLib.delboxed
-                    x
+                    GLib.delboxed(x)
                 end
             end
             x
@@ -47,8 +46,7 @@ begin
             x = new(ref)
             if own
                 finalizer(x) do x
-                    GLib.delboxed
-                    x
+                    GLib.delboxed(x)
                 end
             end
             x
@@ -63,8 +61,7 @@ begin
             x = new(ref)
             if own
                 finalizer(x) do x
-                    GLib.delboxed
-                    x
+                    GLib.delboxed(x)
                 end
             end
             x
@@ -79,8 +76,7 @@ begin
             x = new(ref)
             if own
                 finalizer(x) do x
-                    GLib.delboxed
-                    x
+                    GLib.delboxed(x)
                 end
             end
             x
@@ -100,8 +96,7 @@ begin
             x = new(ref)
             if own
                 finalizer(x) do x
-                    GLib.delboxed
-                    x
+                    GLib.delboxed(x)
                 end
             end
             x
@@ -129,8 +124,7 @@ begin
             x = new(ref)
             if own
                 finalizer(x) do x
-                    GLib.delboxed
-                    x
+                    GLib.delboxed(x)
                 end
             end
             x
@@ -145,8 +139,7 @@ begin
             x = new(ref)
             if own
                 finalizer(x) do x
-                    GLib.delboxed
-                    x
+                    GLib.delboxed(x)
                 end
             end
             x
@@ -183,6 +176,10 @@ begin
     mutable struct GskBorderNodeLeaf <: GskBorderNode
         handle::Ptr{GskRenderNode}
     end
+    abstract type GskCairoNode <: GskRenderNode end
+    mutable struct GskCairoNodeLeaf <: GskCairoNode
+        handle::Ptr{GskRenderNode}
+    end
     abstract type GskRenderer <: GObject end
     mutable struct GskRendererLeaf <: GskRenderer
         handle::Ptr{GObject}
@@ -198,26 +195,6 @@ begin
     (GLib.g_type(::Type{T}) where T <: GskRenderer) = ccall(("gsk_renderer_get_type", libgtk4), GType, ())
     function GLib.signalnames(::Type{GskRenderer})
         signalnames(supertype(GskRenderer))
-    end
-    abstract type GskBroadwayRenderer <: GskRenderer end
-    mutable struct GskBroadwayRendererLeaf <: GskBroadwayRenderer
-        handle::Ptr{GObject}
-        function GskBroadwayRendererLeaf(handle::Ptr{GObject}, owns = false)
-            if handle == C_NULL
-                error("Cannot construct GskBroadwayRendererLeaf with a NULL pointer")
-            end
-            GLib.gobject_maybe_sink(handle, owns)
-            return gobject_ref(new(handle))
-        end
-    end
-    gtype_wrapper_cache[:GskBroadwayRenderer] = GskBroadwayRendererLeaf
-    (GLib.g_type(::Type{T}) where T <: GskBroadwayRenderer) = ccall(("gsk_broadway_renderer_get_type", libgtk4), GType, ())
-    function GLib.signalnames(::Type{GskBroadwayRenderer})
-        signalnames(supertype(GskBroadwayRenderer))
-    end
-    abstract type GskCairoNode <: GskRenderNode end
-    mutable struct GskCairoNodeLeaf <: GskCairoNode
-        handle::Ptr{GskRenderNode}
     end
     abstract type GskCairoRenderer <: GskRenderer end
     mutable struct GskCairoRendererLeaf <: GskCairoRenderer
@@ -400,9 +377,6 @@ begin
     function GskBorderNode(_outline::GskRoundedRectLike, _border_width, _border_color)
         G_.BorderNode_new(_outline, _border_width, _border_color)
     end
-    function GskBroadwayRenderer()
-        G_.BroadwayRenderer_new()
-    end
     function GskCairoNode(_bounds::GrapheneRectLike)
         G_.CairoNode_new(_bounds)
     end
@@ -523,7 +497,6 @@ begin
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.BlendNode.html)." GskBlendNode
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.BlurNode.html)." GskBlurNode
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.BorderNode.html)." GskBorderNode
-    @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.BroadwayRenderer.html)." GskBroadwayRenderer
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.CairoNode.html)." GskCairoNode
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.CairoRenderer.html)." GskCairoRenderer
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.ClipNode.html)." GskClipNode
@@ -555,5 +528,19 @@ begin
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.TextureScaleNode.html)." GskTextureScaleNode
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.TransformNode.html)." GskTransformNode
     @doc "See the [GTK docs](https://docs.gtk.org/gsk4/class.VulkanRenderer.html)." GskVulkanRenderer
-    export GskColorStop, GskColorStopLike, _GskColorStop, GskParseLocation, GskParseLocationLike, _GskParseLocation, GskPath, GskPathBuilder, GskPathMeasure, GskPathPoint, GskRoundedRect, GskRoundedRectLike, _GskRoundedRect, GskShaderArgsBuilder, GskShadow, GskShadowLike, _GskShadow, GskStroke, GskTransform, GskBlendNode, GskBlendNodeLeaf, GskBlurNode, GskBlurNodeLeaf, GskBorderNode, GskBorderNodeLeaf, GskBroadwayRenderer, GskBroadwayRendererLeaf, GskCairoNode, GskCairoNodeLeaf, GskCairoRenderer, GskCairoRendererLeaf, GskClipNode, GskClipNodeLeaf, GskColorMatrixNode, GskColorMatrixNodeLeaf, GskColorNode, GskColorNodeLeaf, GskConicGradientNode, GskConicGradientNodeLeaf, GskContainerNode, GskContainerNodeLeaf, GskCrossFadeNode, GskCrossFadeNodeLeaf, GskDebugNode, GskDebugNodeLeaf, GskGLRenderer, GskGLRendererLeaf, GskGLShader, GskGLShaderLeaf, GskGLShaderNode, GskGLShaderNodeLeaf, GskInsetShadowNode, GskInsetShadowNodeLeaf, GskLinearGradientNode, GskLinearGradientNodeLeaf, GskMaskNode, GskMaskNodeLeaf, GskNglRenderer, GskNglRendererLeaf, GskOpacityNode, GskOpacityNodeLeaf, GskOutsetShadowNode, GskOutsetShadowNodeLeaf, GskRadialGradientNode, GskRadialGradientNodeLeaf, GskRenderNode, GskRenderer, GskRepeatNode, GskRepeatNodeLeaf, GskRepeatingLinearGradientNode, GskRepeatingLinearGradientNodeLeaf, GskRepeatingRadialGradientNode, GskRepeatingRadialGradientNodeLeaf, GskRoundedClipNode, GskRoundedClipNodeLeaf, GskShadowNode, GskShadowNodeLeaf, GskTextNode, GskTextNodeLeaf, GskTextureNode, GskTextureNodeLeaf, GskTextureScaleNode, GskTextureScaleNodeLeaf, GskTransformNode, GskTransformNodeLeaf, GskVulkanRenderer, GskVulkanRendererLeaf
+    function GskParseErrorFunc(start, var"end", error, user_data)
+        start = convert(GskParseLocationLike, start)
+        var"end" = convert(GskParseLocationLike, var"end")
+        f = user_data
+        ret = f(start, var"end", error)
+        nothing
+    end
+    function GskPathForeachFunc(op, pts, n_pts, weight, user_data)
+        op = PathOperation(op)
+        pts = convert(GraphenePointLike, pts, false)
+        f = user_data
+        ret = f(op, pts, n_pts, weight)
+        convert(Cint, ret)
+    end
+    export GskColorStop, GskColorStopLike, _GskColorStop, GskParseLocation, GskParseLocationLike, _GskParseLocation, GskPath, GskPathBuilder, GskPathMeasure, GskPathPoint, GskRoundedRect, GskRoundedRectLike, _GskRoundedRect, GskShaderArgsBuilder, GskShadow, GskShadowLike, _GskShadow, GskStroke, GskTransform, GskBlendNode, GskBlendNodeLeaf, GskBlurNode, GskBlurNodeLeaf, GskBorderNode, GskBorderNodeLeaf, GskCairoNode, GskCairoNodeLeaf, GskCairoRenderer, GskCairoRendererLeaf, GskClipNode, GskClipNodeLeaf, GskColorMatrixNode, GskColorMatrixNodeLeaf, GskColorNode, GskColorNodeLeaf, GskConicGradientNode, GskConicGradientNodeLeaf, GskContainerNode, GskContainerNodeLeaf, GskCrossFadeNode, GskCrossFadeNodeLeaf, GskDebugNode, GskDebugNodeLeaf, GskGLRenderer, GskGLRendererLeaf, GskGLShader, GskGLShaderLeaf, GskGLShaderNode, GskGLShaderNodeLeaf, GskInsetShadowNode, GskInsetShadowNodeLeaf, GskLinearGradientNode, GskLinearGradientNodeLeaf, GskMaskNode, GskMaskNodeLeaf, GskNglRenderer, GskNglRendererLeaf, GskOpacityNode, GskOpacityNodeLeaf, GskOutsetShadowNode, GskOutsetShadowNodeLeaf, GskRadialGradientNode, GskRadialGradientNodeLeaf, GskRenderNode, GskRenderer, GskRepeatNode, GskRepeatNodeLeaf, GskRepeatingLinearGradientNode, GskRepeatingLinearGradientNodeLeaf, GskRepeatingRadialGradientNode, GskRepeatingRadialGradientNodeLeaf, GskRoundedClipNode, GskRoundedClipNodeLeaf, GskShadowNode, GskShadowNodeLeaf, GskTextNode, GskTextNodeLeaf, GskTextureNode, GskTextureNodeLeaf, GskTextureScaleNode, GskTextureScaleNodeLeaf, GskTransformNode, GskTransformNodeLeaf, GskVulkanRenderer, GskVulkanRendererLeaf, GskParseErrorFunc, GskPathForeachFunc
 end
