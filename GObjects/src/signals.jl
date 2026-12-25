@@ -43,7 +43,7 @@ function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::Ab
                  after ? ConnectFlags_AFTER : 0)
 end
 
-function signal_connect(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike, after::Bool = false)
+function signal_connect(@nospecialize(cb::Function), @nospecialize(w::GObject), sig::AbstractStringLike, after::Bool = false)
     _signal_connect(cb, w, sig, after, false, nothing, nothing)
 end
 
@@ -68,13 +68,13 @@ function create_closure(@nospecialize(cb::Function))
     GClosure(closuref)
 end
 
-function create_closure(@nospecialize(cb::Function), w::GObject)
+function create_closure(@nospecialize(cb::Function), @nospecialize(w::GObject))
     closuref = ccall((:g_closure_new_object, libgobject), Ptr{Nothing}, (Cuint, Ptr{GObject}), sizeof_gclosure::Int + Sys.WORD_SIZE * 2, w)
     _setup_closure(closuref, cb)
     GClosure(closuref)
 end
 
-function _signal_connect(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike, after::Bool, gtk_call_conv::Bool, param_types, user_data)
+function _signal_connect(@nospecialize(cb::Function), @nospecialize(w::GObject), sig::AbstractStringLike, after::Bool, gtk_call_conv::Bool, param_types, user_data)
     @assert sizeof_gclosure > 0
     closure = create_closure(cb, w)
     return ccall((:g_signal_connect_closure, libgobject), Culong,
@@ -176,7 +176,7 @@ end
 
 Disconnect a signal handler from a widget `w` by its `id`.
 """
-signal_handler_disconnect(w::GObject, handler_id::Culong) =
+signal_handler_disconnect(@nospecialize(w::GObject), handler_id::Culong) =
     ccall((:g_signal_handler_disconnect, libgobject), Nothing, (Ptr{GObject}, Culong), w, handler_id)
 
 """
@@ -186,7 +186,7 @@ Temporarily block a signal handler from running on a `GObject` instance.
 
 See also [`signal_handler_unblock`](@ref).
 """
-signal_handler_block(w::GObject, handler_id::Culong) =
+signal_handler_block(@nospecialize(w::GObject), handler_id::Culong) =
     ccall((:g_signal_handler_block, libgobject), Nothing, (Ptr{GObject}, Culong), w, handler_id)
 
 """
@@ -196,7 +196,7 @@ Unblock a signal handler that had been previously blocked.
 
 See also [`signal_handler_block`](@ref).
 """
-signal_handler_unblock(w::GObject, handler_id::Culong) =
+signal_handler_unblock(@nospecialize(w::GObject), handler_id::Culong) =
     ccall((:g_signal_handler_unblock, libgobject), Nothing, (Ptr{GObject}, Culong), w, handler_id)
 
 """
@@ -205,7 +205,7 @@ signal_handler_unblock(w::GObject, handler_id::Culong) =
 Return `true`/`false` depending on whether `widget` has a connected signal handler with
 the given `id`.
 """
-signal_handler_is_connected(w::GObject, handler_id::Culong) =
+signal_handler_is_connected(@nospecialize(w::GObject), handler_id::Culong) =
     ccall((:g_signal_handler_is_connected, libgobject), Cint, (Ptr{GObject}, Culong), w, handler_id) == 1
 
 """

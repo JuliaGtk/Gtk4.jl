@@ -5,7 +5,7 @@
 
 Create a `GtkButton` and add a widget `w` as its child.
 """
-function GtkButton(w::GtkWidget)
+function GtkButton(@nospecialize(w::GtkWidget))
     b = G_.Button_new()
     G_.set_child(b,w)
     b

@@ -4,7 +4,7 @@
 Set many `GObject` properties at once using keyword arguments. For example
 for a `GtkWindow`, `setproperties!(win; title="New title", visible=true)`.
 """
-function setproperties!(obj::GObject; kwargs...)
+function setproperties!(@nospecialize(obj::GObject); kwargs...)
     for (kw, val) = kwargs
         set_gtk_property!(obj, kw, val)
     end
@@ -21,7 +21,7 @@ function gvalue_string_convert(str)
     value
 end
 
-function show(io::IO, w::GObject)
+function show(io::IO, @nospecialize(w::GObject))
     DEPRECATED = 0x80000000
     print(io, typeof(w), '(')
     if unsafe_convert(Ptr{GObject}, w) == C_NULL

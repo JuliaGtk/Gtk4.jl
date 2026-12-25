@@ -22,7 +22,7 @@ function GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real 
     win
 end
 
-function GtkWindow(widget::GtkWidget, args...)
+function GtkWindow(@nospecialize(widget::GtkWidget), args...)
     w=GtkWindow(args...)
     G_.set_child(w,widget)
     if isempty(args) # to avoid breaking too much code downstream, show by default
@@ -147,7 +147,7 @@ Related GTK function: [`gtk_window_present_with_time`()]($(gtkdoc_method_url("gt
 present(win::GtkWindow) = G_.present(win)
 present(win::GtkWindow, timestamp) = G_.present_with_time(win, timestamp)
 
-push!(w::GtkWindow, widget::GtkWidget) = (G_.set_child(w, widget); w)
+push!(w::GtkWindow, @nospecialize(widget::GtkWidget)) = (G_.set_child(w, widget); w)
 
 # totally ugly hack to salvage this Gtk.jl legacy function for its original purpose
 function GObjects.waitforsignal(obj::GtkWindow,signal)
@@ -188,9 +188,9 @@ end
 
 ## GtkHeaderBar
 
-push!(hb::GtkHeaderBar, w::GtkWidget) = (G_.pack_end(hb, w); hb)
-pushfirst!(hb::GtkHeaderBar, w::GtkWidget) = (G_.pack_start(hb, w); hb)
-delete!(hb::GtkHeaderBar, w::GtkWidget) = (G_.remove(hb, w); hb)
+push!(hb::GtkHeaderBar, @nospecialize(w::GtkWidget)) = (G_.pack_end(hb, w); hb)
+pushfirst!(hb::GtkHeaderBar, @nospecialize(w::GtkWidget)) = (G_.pack_start(hb, w); hb)
+delete!(hb::GtkHeaderBar, @nospecialize(w::GtkWidget)) = (G_.remove(hb, w); hb)
 
 """
     ask_dialog(callback::Function, question::AbstractString, parent = nothing)

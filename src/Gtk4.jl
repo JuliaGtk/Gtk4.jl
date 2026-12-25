@@ -126,7 +126,7 @@ let havechild = [:GtkButton,:GtkCheckButton,:GtkMenuButton,:GtkFrame,:GtkAspectF
     for haschild in havechild
         @eval begin
             getindex(w::$haschild) = G_.get_child(w)
-            setindex!(w::$haschild, c::Union{Nothing,GtkWidget}) = G_.set_child(w,c)
+            setindex!(w::$haschild, @nospecialize(c::Union{Nothing,GtkWidget})) = G_.set_child(w,c)
         end
     end
 end

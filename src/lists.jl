@@ -224,16 +224,16 @@ function CompareDataFunc(a, b, user_data)
 end
 
 ## GtkListBox
-setindex!(lb::GtkListBox, w::GtkWidget, i::Integer) = (G_.insert(lb, w, i - 1); lb[i])
+setindex!(lb::GtkListBox, @nospecialize(w::GtkWidget), i::Integer) = (G_.insert(lb, w, i - 1); lb[i])
 getindex(lb::GtkListBox, i::Integer) = G_.get_row_at_index(lb, i - 1)
 
-push!(lb::GtkListBox, w::GtkWidget) = (G_.append(lb, w); lb)
-pushfirst!(lb::GtkListBox, w::GtkWidget) = (G_.prepend(lb, w); lb)
-insert!(lb::GtkListBox, i::Integer, w::GtkWidget) = (G_.insert(lb, w, i - 1); lb)
+push!(lb::GtkListBox, @nospecialize(w::GtkWidget)) = (G_.append(lb, w); lb)
+pushfirst!(lb::GtkListBox, @nospecialize(w::GtkWidget)) = (G_.prepend(lb, w); lb)
+insert!(lb::GtkListBox, i::Integer, @nospecialize(w::GtkWidget)) = (G_.insert(lb, w, i - 1); lb)
 
 #empty!(lb::GtkListBox) = (ccall(("gtk_list_box_remove_all", libgtk4), Nothing, (Ptr{GObject},), lb); lb)
 
-delete!(lb::GtkListBox, w::GtkWidget) = (G_.remove(lb, w); lb)
+delete!(lb::GtkListBox, @nospecialize(w::GtkWidget)) = (G_.remove(lb, w); lb)
 
 function set_filter_func(lb::GtkListBox, match::Function)
     cfunc = @cfunction(GtkListBoxFilterFunc, Cint, (Ptr{GObject}, Ref{Function}))
@@ -254,14 +254,14 @@ function set_sort_func(cf::GtkListBox, ::Nothing)
 end
 
 ## GtkFlowBox
-setindex!(fb::GtkFlowBox, w::GtkWidget, i::Integer) = (G_.insert(fb, w, i - 1); fb[i])
+setindex!(fb::GtkFlowBox, @nospecialize(w::GtkWidget), i::Integer) = (G_.insert(fb, w, i - 1); fb[i])
 getindex(fb::GtkFlowBox, i::Integer) = G_.get_child_at_index(fb, i - 1)
 
-push!(fb::GtkFlowBox, w::GtkWidget) = (G_.append(fb, w); fb)
-pushfirst!(fb::GtkFlowBox, w::GtkWidget) = (G_.prepend(fb, w); fb)
-insert!(fb::GtkFlowBox, i::Integer, w::GtkWidget) = (G_.insert(fb, w, i - 1); fb)
+push!(fb::GtkFlowBox, @nospecialize(w::GtkWidget)) = (G_.append(fb, w); fb)
+pushfirst!(fb::GtkFlowBox, @nospecialize(w::GtkWidget)) = (G_.prepend(fb, w); fb)
+insert!(fb::GtkFlowBox, i::Integer, @nospecialize(w::GtkWidget)) = (G_.insert(fb, w, i - 1); fb)
 
-delete!(fb::GtkFlowBox, w::GtkWidget) = (G_.remove(fb, w); fb)
+delete!(fb::GtkFlowBox, @nospecialize(w::GtkWidget)) = (G_.remove(fb, w); fb)
 
 function set_filter_func(fb::GtkFlowBox, match::Function)
     cfunc = @cfunction(GtkFlowBoxFilterFunc, Cint, (Ptr{GObject}, Ref{Function}))

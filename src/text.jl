@@ -517,7 +517,7 @@ function getindex(text::GtkTextView, sym::Symbol, ::Type{Bool})
     return G_.get_editable(text)
 end
 
-function insert!(text::GtkTextView, index::TI, child::GtkWidget)
+function insert!(text::GtkTextView, index::TI, @nospecialize(child::GtkWidget))
     anchor = G_.create_child_anchor(G_.get_buffer(text), index)
     G_.add_child_at_anchor(text, child, anchor)
     text
@@ -627,11 +627,11 @@ function convert(::Type{TextWindowType}, x::Symbol)
     end
 end
 
-function gutter(view::GtkTextView, type::TextWindowType, widget::GtkWidget)
+function gutter(view::GtkTextView, type::TextWindowType, @nospecialize(widget::GtkWidget))
     G_.set_gutter(view, type, widget)
 end
 
-function gutter(view::GtkTextView, type::Symbol, widget::GtkWidget)
+function gutter(view::GtkTextView, type::Symbol, @nospecialize(widget::GtkWidget))
     G_.set_gutter(view, convert(TextWindowType, type), widget)
 end
 

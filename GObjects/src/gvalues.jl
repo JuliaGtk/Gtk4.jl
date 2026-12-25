@@ -272,7 +272,8 @@ Get a GObject property's value as type `T`.
 """
 get_gtk_property(w::GObject, name::AbstractString, ::Type{T}) where T = get_gtk_property(w, String(name)::String, T)
 get_gtk_property(w::GObject, name::Symbol, ::Type{T}) where T = get_gtk_property(w, String(name), T)
-function get_gtk_property(w::GObject, name::String, ::Type{T}) where T
+# `w` is only passed to `ccall`, so these methods need not be compiled for each GObject leaf type.
+Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), name::String, ::Type{T}) where T
     v = gvalue(T)
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
@@ -295,7 +296,7 @@ See also [`set_gtk_property!`](@ref).
 """
 get_gtk_property(w::GObject, name::AbstractString) = get_gtk_property(w, String(name)::String)
 get_gtk_property(w::GObject, name::Symbol) = get_gtk_property(w, String(name))
-function get_gtk_property(w::GObject, name::String)
+Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), name::String)
     v = Ref(GValue())
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
@@ -325,7 +326,7 @@ See also [`get_gtk_property`](@ref).
 """
 set_gtk_property!(w::GObject, name::AbstractString, value) = set_gtk_property!(w::GObject, String(name)::String, value)
 set_gtk_property!(w::GObject, name::Symbol, value) = set_gtk_property!(w::GObject, String(name), value)
-function set_gtk_property!(w::GObject, name::String, value)
+function set_gtk_property!(@nospecialize(w::GObject), name::String, value)
     if value!==nothing
         gv=gvalue(value)
     else
@@ -346,7 +347,7 @@ end
 
 Get a list of property names for the GObject `w`.
 """
-function gtk_propertynames(w::GObject)
+function gtk_propertynames(@nospecialize(w::GObject))
     n = Ref{Cuint}()
     props = ccall((:g_object_class_list_properties, libgobject), Ptr{Ptr{GParamSpec}},
         (Ptr{Nothing}, Ptr{Cuint}), G_OBJECT_GET_CLASS(w), n)

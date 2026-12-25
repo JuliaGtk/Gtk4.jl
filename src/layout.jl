@@ -34,19 +34,19 @@ properties.
 """
 GtkBox(orientation::Symbol, spacing::Integer=0; kwargs...) = GtkBox(convert(Orientation, orientation), spacing; kwargs...)
 
-function push!(b::GtkBox,w::GtkWidget)
+function push!(b::GtkBox,@nospecialize(w::GtkWidget))
     hasparent(w) && error("Widget already has a parent")
     G_.append(b,w)
     b
 end
 
-function pushfirst!(b::GtkBox,w::GtkWidget)
+function pushfirst!(b::GtkBox,@nospecialize(w::GtkWidget))
     hasparent(w) && error("Widget already has a parent")
     G_.prepend(b,w)
     b
 end
 
-function delete!(box::GtkBox, w::GtkWidget)
+function delete!(box::GtkBox, @nospecialize(w::GtkWidget))
     G_.remove(box, w)
     box
 end
@@ -85,7 +85,7 @@ function GtkCenterBox(orientation::Symbol; kwargs...)
     b
 end
 
-function setindex!(b::GtkCenterBox, w::Union{Nothing,GtkWidget}, pos::Symbol)
+function setindex!(b::GtkCenterBox, @nospecialize(w::Union{Nothing,GtkWidget}), pos::Symbol)
     if pos === :start
         G_.set_start_widget(b,w)
     elseif pos === :center
@@ -132,7 +132,7 @@ function getindex(pane::GtkPaned, i::Integer)
     return x
 end
 
-function setindex!(pane::GtkPaned, child::Union{Nothing,GtkWidget}, i::Integer)
+function setindex!(pane::GtkPaned, @nospecialize(child::Union{Nothing,GtkWidget}), i::Integer)
     if i == 1
         G_.set_start_child(pane, child)
     elseif i == 2
@@ -162,7 +162,7 @@ function getindex(grid::GtkGrid, i::Integer, j::Integer)
     return x
 end
 
-function setindex!(grid::GtkGrid, child, i::Union{T, AbstractRange{T}}, j::Union{R, AbstractRange{R}}) where {T <: Integer, R <: Integer}
+function setindex!(grid::GtkGrid, @nospecialize(child), i::Union{T, AbstractRange{T}}, j::Union{R, AbstractRange{R}}) where {T <: Integer, R <: Integer}
     (rangestep(i) == 1 && rangestep(j) == 1) || throw(ArgumentError("cannot layout grid with range-step != 1"))
     G_.attach(grid, child, first(i)-1, first(j)-1, length(i), length(j))
 end
@@ -181,13 +181,13 @@ function insert!(grid::GtkGrid, i::Integer, side)
     grid
 end
 
-function insert!(grid::GtkGrid, sibling, side)
+function insert!(grid::GtkGrid, @nospecialize(sibling), side)
     side = convert(PositionType, side)
     G_.insert_next_to(grid, sibling, side)
     grid
 end
 
-function delete!(grid::GtkGrid, w::GtkWidget)
+function delete!(grid::GtkGrid, @nospecialize(w::GtkWidget))
     G_.remove(grid, w)
     grid
 end
@@ -210,7 +210,7 @@ function empty!(grid::GtkGrid)
     grid
 end
 
-function query_child(grid::GtkGrid, w::GtkWidget)
+function query_child(grid::GtkGrid, @nospecialize(w::GtkWidget))
     parent(w) != grid && error("GtkWidget is not a child of GtkGrid.")
     col, row, w, h = G_.query_child(grid,w)
     (col + 1, row + 1, w, h)
@@ -232,7 +232,7 @@ GtkFrame(;kwargs...) = GtkFrame(nothing; kwargs...)
 Create a `GtkFrame` with an optional string `label` and add `w` as its child.
 Keyword arguments allow you to set GObject properties.
 """
-function GtkFrame(w::GtkWidget, label=nothing; kwargs...)
+function GtkFrame(@nospecialize(w::GtkWidget), label=nothing; kwargs...)
     f = GtkFrame(label; kwargs...)
     f[] = w
     f
@@ -249,26 +249,26 @@ window. Keyword arguments allow you to set GObject properties.
 See also the [GTK docs](https://docs.gtk.org/gtk4/class.Notebook.html).
 """ GtkNotebook
 
-function insert!(w::GtkNotebook, position::Integer, x::GtkWidget, label::Union{GtkWidget, AbstractString})
+function insert!(w::GtkNotebook, position::Integer, @nospecialize(x::GtkWidget), @nospecialize(label::Union{GtkWidget, AbstractString}))
     if isa(label, AbstractString)
         label = G_.Label_new(label)
     end
     G_.insert_page(w, x, label, position - 1) + 1
     w
 end
-function pushfirst!(w::GtkNotebook, x::GtkWidget, label::Union{GtkWidget, AbstractString})
+function pushfirst!(w::GtkNotebook, @nospecialize(x::GtkWidget), @nospecialize(label::Union{GtkWidget, AbstractString}))
     if isa(label, AbstractString)
         label = G_.Label_new(label)
     end
     G_.prepend_page(w, x, label) + 1
     w
 end
-function push!(w::GtkNotebook, x::GtkWidget, label::AbstractString)
+function push!(w::GtkNotebook, @nospecialize(x::GtkWidget), label::AbstractString)
     widget = G_.Label_new(label)
     G_.append_page(w, x, widget) + 1
     w
 end
-function push!(w::GtkNotebook, x::GtkWidget, label::GtkWidget)
+function push!(w::GtkNotebook, @nospecialize(x::GtkWidget), @nospecialize(label::GtkWidget))
     G_.append_page(w, x, label) + 1
     w
 end
@@ -282,7 +282,7 @@ function deleteat!(w::GtkNotebook, i::Integer)
     w
 end
 
-pagenumber(w::GtkNotebook, child::GtkWidget) =
+pagenumber(w::GtkNotebook, @nospecialize(child::GtkWidget)) =
     G_.page_num(w, child) + 1
 
 length(w::GtkNotebook) = G_.get_n_pages(w)
@@ -303,20 +303,20 @@ Create a `GtkOverlay`, a layout widget that holds one main child and other
 child "overlay" widgets that are drawn on top of the main child. The main child
 can be set using the argument `w`.
 """
-function GtkOverlay(w::GtkWidget; kwargs...)
+function GtkOverlay(@nospecialize(w::GtkWidget); kwargs...)
     o = GtkOverlay(; kwargs...)
     o[] = w
     o
 end
 
-function add_overlay(f::GtkOverlay, x::GtkWidget, clip_overlay=false, measure_overlay=false)
+function add_overlay(f::GtkOverlay, @nospecialize(x::GtkWidget), clip_overlay=false, measure_overlay=false)
     G_.add_overlay(f,x)
     clip_overlay && G_.set_clip_overlay(f,x,true)
     measure_overlay && G_.set_measure_overlay(f,x,true)
 end
-remove_overlay(f::GtkOverlay, x::GtkWidget) = G_.remove_overlay(f,x)
-set_clip_overlay(f::GtkOverlay, x::GtkWidget, b::Bool) = G_.set_clip_overlay(f,x,b)
-set_measure_overlay(f::GtkOverlay, x::GtkWidget, b::Bool) = G_.set_measure_overlay(f,x,b)
+remove_overlay(f::GtkOverlay, @nospecialize(x::GtkWidget)) = G_.remove_overlay(f,x)
+set_clip_overlay(f::GtkOverlay, @nospecialize(x::GtkWidget), b::Bool) = G_.set_clip_overlay(f,x,b)
+set_measure_overlay(f::GtkOverlay, @nospecialize(x::GtkWidget), b::Bool) = G_.set_measure_overlay(f,x,b)
 
 ## GtkStack
 
@@ -331,12 +331,12 @@ See also [`GtkStackSwitcher`](@ref) and [`GtkStackSidebar`](@ref)
 and the [GTK docs](https://docs.gtk.org/gtk4/class.Stack.html).
 """ GtkStack
 
-push!(s::GtkStack, x::GtkWidget) = (G_.add_child(s,x); s)
-push!(s::GtkStack, x::GtkWidget, name::AbstractString) = (G_.add_named(s,x,name); s)
-push!(s::GtkStack, x::GtkWidget, name::AbstractString, title::AbstractString) = (G_.add_titled(s,x,name,title); s)
+push!(s::GtkStack, @nospecialize(x::GtkWidget)) = (G_.add_child(s,x); s)
+push!(s::GtkStack, @nospecialize(x::GtkWidget), name::AbstractString) = (G_.add_named(s,x,name); s)
+push!(s::GtkStack, @nospecialize(x::GtkWidget), name::AbstractString, title::AbstractString) = (G_.add_titled(s,x,name,title); s)
 getindex(s::GtkStack, name::AbstractString) = G_.get_child_by_name(s,name)
-setindex!(s::GtkStack, x::GtkWidget, name::AbstractString) = G_.add_named(s,x,name)
-delete!(s::GtkStack, x::GtkWidget) = (G_.remove(s,x); s)
+setindex!(s::GtkStack, @nospecialize(x::GtkWidget), name::AbstractString) = G_.add_named(s,x,name)
+delete!(s::GtkStack, @nospecialize(x::GtkWidget)) = (G_.remove(s,x); s)
 
 function empty!(s::GtkStack)
     while (w = G_.get_first_child(s)) !== nothing

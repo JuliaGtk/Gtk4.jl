@@ -9,5 +9,6 @@ function _precompile_()
     precompile(Tuple{typeof(uv_check), Ptr{Nothing}})
     precompile(Tuple{typeof(uv_dispatch), Ptr{Nothing}, Ptr{Nothing}, Int64})
     precompile(Tuple{typeof(g_yield), UInt64})
+    precompile(Tuple{typeof(glib_main)})
     precompile(Tuple{typeof(__init__)})
 end

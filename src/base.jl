@@ -16,7 +16,7 @@ Returns `true` if `w` has a parent widget.
 
 See also [`parent`](@ref).
 """
-hasparent(w::GtkWidget) = G_.get_parent(w) !== nothing
+hasparent(@nospecialize(w::GtkWidget)) = G_.get_parent(w) !== nothing
 
 """
     toplevel(w::GtkWidget)
@@ -27,7 +27,7 @@ See also [`parent`](@ref).
 
 Related GTK function: [`gtk_widget_get_root`()]($(gtkdoc_method_url("gtk4","Widget","get_root")))
 """
-toplevel(w::GtkWidget) = G_.get_root(w)
+toplevel(@nospecialize(w::GtkWidget)) = G_.get_root(w)
 
 @doc """
     width(w::GtkWidget)
@@ -45,7 +45,7 @@ Returns the allocated height of `w` in pixels.
 Related GTK function: [`gtk_widget_get_height`()]($(gtkdoc_method_url("gtk4","Widget","get_height")))
 """ height
 
-size(w::GtkWidget) = (width(w), height(w))
+size(@nospecialize(w::GtkWidget)) = (width(w), height(w))
 
 """
     size_request(w::GtkWidget, s)
@@ -54,8 +54,8 @@ Set the minimum size `w` to `s`, which should be a tuple (width, height).
 
 Related GTK function: [`gtk_widget_set_size_request`()]($(gtkdoc_method_url("gtk4","Widget","set_size_request")))
 """
-size_request(w::GtkWidget, s) = G_.set_size_request(w,s[1],s[2])
-size_request(w::GtkWidget, width, height) = G_.set_size_request(w, width, height)
+size_request(@nospecialize(w::GtkWidget), s) = G_.set_size_request(w,s[1],s[2])
+size_request(@nospecialize(w::GtkWidget), width, height) = G_.set_size_request(w, width, height)
 
 """
     isvisible(w::GtkWidget) -> Bool
@@ -64,7 +64,7 @@ Returns whether `w` and all of its parents are marked as visible.
 
 Related GTK function: [`gtk_widget_is_visible`()]($(gtkdoc_method_url("gtk4","Widget","is_visible")))
 """
-isvisible(w::GtkWidget) = G_.is_visible(w)
+isvisible(@nospecialize(w::GtkWidget)) = G_.is_visible(w)
 
 """
     visible(w::GtkWidget, state::Bool)
@@ -74,7 +74,7 @@ is also visible.
 
 Related GTK function: [`gtk_widget_set_visible`()]($(gtkdoc_method_url("gtk4","Widget","set_visible")))
 """
-function visible(w::GtkWidget, state::Bool)
+function visible(@nospecialize(w::GtkWidget), state::Bool)
     G_.set_visible(w,state)
 end
 
@@ -85,7 +85,7 @@ Flag `w` to be displayed and return `w`.
 
 Related GTK function: [`gtk_widget_set_visible`()]($(gtkdoc_method_url("gtk4","Widget","set_visible")))
 """
-function show(w::GtkWidget)
+function show(@nospecialize(w::GtkWidget))
     G_.set_visible(w, true)
     w
 end
@@ -97,7 +97,7 @@ Flag `w` to be hidden and return `w`. This is the opposite of `show`.
 
 Related GTK function: [`gtk_widget_set_visible`()]($(gtkdoc_method_url("gtk4","Widget","set_visible")))
 """
-function hide(w::GtkWidget)
+function hide(@nospecialize(w::GtkWidget))
     G_.set_visible(w, false)
     w
 end
@@ -110,7 +110,7 @@ fails.
 
 Related GTK function: [`gtk_widget_grab_focus`()]($(gtkdoc_method_url("gtk4","Widget","grab_focus")))
 """
-grab_focus(w::GtkWidget) = G_.grab_focus(w)
+grab_focus(@nospecialize(w::GtkWidget)) = G_.grab_focus(w)
 
 """
     isrealized(w::GtkWidget)
@@ -118,7 +118,7 @@ grab_focus(w::GtkWidget) = G_.grab_focus(w)
 Returns whether `w` is realized (that is, whether it has been associated with
 a drawing surface).
 """
-isrealized(w::GtkWidget) = G_.get_realized(w)
+isrealized(@nospecialize(w::GtkWidget)) = G_.get_realized(w)
 
 """
     activate(w::GtkWidget)
@@ -128,7 +128,7 @@ Returns `false` if the widget is not activatable.
 
 Related GTK function: [`gtk_widget_activate`()]($(gtkdoc_method_url("gtk4","Widget","activate")))
 """
-activate(w::GtkWidget) = G_.activate(w)
+activate(@nospecialize(w::GtkWidget)) = G_.activate(w)
 
 """
     toplevels()
@@ -137,8 +137,8 @@ Returns a GListModel of all toplevel widgets (i.e. windows) known to GTK4.
 """
 toplevels() = G_.get_toplevels()
 
-push!(sg::GtkSizeGroup, w::GtkWidget) = (G_.add_widget(sg, w); sg)
-delete!(sg::GtkSizeGroup, w::GtkWidget) = (G_.remove_widget(sg, w); sg)
+push!(sg::GtkSizeGroup, @nospecialize(w::GtkWidget)) = (G_.add_widget(sg, w); sg)
+delete!(sg::GtkSizeGroup, @nospecialize(w::GtkWidget)) = (G_.remove_widget(sg, w); sg)
 
 @doc """
     display(w::GtkWidget)
@@ -155,7 +155,7 @@ Related GTK function: [`gtk_widget_get_display`()]($(gtkdoc_method_url("gtk4","W
 Gets the `GdkMonitor` where `w` is displayed, or `nothing` if the widget is not
 part of a widget hierarchy.
 """
-function monitor(w::GtkWidget)
+function monitor(@nospecialize(w::GtkWidget))
     d = display(w)::GdkDisplayLeaf
     tl = toplevel(w)
     tl === nothing && return nothing
@@ -176,11 +176,11 @@ Sets a cursor `c` when the mouse pointer is over a widget `w`, where `c` can be 
 
 Related GTK functions: [`gtk_widget_set_cursor`()]($(gtkdoc_method_url("gtk4","Widget","set_cursor"))), [`gtk_widget_set_cursor_from_name`()]($(gtkdoc_method_url("gtk4","Widget","set_cursor_from_name")))
 """
-function cursor(w::GtkWidget, c::Union{Nothing,GdkCursor})
+function cursor(@nospecialize(w::GtkWidget), c::Union{Nothing,GdkCursor})
     G_.set_cursor(w, c)
 end
 
-function cursor(w::GtkWidget, n::AbstractString)
+function cursor(@nospecialize(w::GtkWidget), n::AbstractString)
     G_.set_cursor_from_name(w, n)
 end
 
@@ -192,7 +192,7 @@ Gets the cursor `c` for a widget `w`.
 Related GTK function: [`gtk_widget_get_cursor`()]($(gtkdoc_method_url("gtk4","Widget","get_cursor")))
 """ cursor
 
-function iterate(w::GtkWidget, state=nothing)
+function iterate(@nospecialize(w::GtkWidget), state=nothing)
     next = (state === nothing ? G_.get_first_child(w) : G_.get_next_sibling(state))
     next === nothing ? nothing : (next, next)
 end
@@ -252,7 +252,7 @@ See also [`remove_css_class`](@ref).
 
 Related GTK function: [`gtk_widget_add_css_class`()]($(gtkdoc_method_url("gtk4","GtkWidget","add_css_class")))
 """
-add_css_class(w::GtkWidget, c::AbstractString) = G_.add_css_class(w, c)
+add_css_class(@nospecialize(w::GtkWidget), c::AbstractString) = G_.add_css_class(w, c)
 
 """
     remove_css_class(w::GtkWidget, c::AbstractString)
@@ -263,7 +263,7 @@ See also [`add_css_class`](@ref).
 
 Related GTK function: [`gtk_widget_add_css_class`()]($(gtkdoc_method_url("gtk4","GtkWidget","add_css_class")))
 """
-remove_css_class(w::GtkWidget, c::AbstractString) = G_.remove_css_class(w, c)
+remove_css_class(@nospecialize(w::GtkWidget), c::AbstractString) = G_.remove_css_class(w, c)
 
 @doc """
     css_classes(w::GtkWidget, c::Vector{AbstractString})
@@ -309,7 +309,7 @@ function delete!(app::GtkApplication, win::GtkWindow)
     app
 end
 
-function push!(widget::GtkWidget, group::GActionGroup, name::AbstractString)
+function push!(@nospecialize(widget::GtkWidget), group::GActionGroup, name::AbstractString)
     G_.insert_action_group(widget, name, group)
     widget
 end

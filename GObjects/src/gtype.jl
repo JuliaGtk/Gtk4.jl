@@ -197,7 +197,7 @@ let jtypes = Expr(:block, :( g_type(::Type{Nothing}) = $(g_type_from_name(:void)
 end
 
 G_TYPE_FROM_CLASS(w::Ptr{Nothing}) = unsafe_load(convert(Ptr{GType}, w))
-G_OBJECT_GET_CLASS(w::T) where T <: GObject = G_OBJECT_GET_CLASS(getfield(w,:handle))
+G_OBJECT_GET_CLASS(@nospecialize(w::GObject)) = G_OBJECT_GET_CLASS(getfield(w,:handle))
 function G_OBJECT_GET_CLASS(hnd::Ptr{T}) where T <: GObject
     hnd = check_undefref(hnd)
     unsafe_load(convert(Ptr{Ptr{Nothing}}, hnd))
