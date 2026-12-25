@@ -1,6 +1,7 @@
 module GI
     using Glib_jll
-    using MacroTools, CEnum, BitFlags, EzXML
+    using MacroTools, CEnum, BitFlags
+    import XML
 
     include("GLibBase/GLibBase.jl")
 

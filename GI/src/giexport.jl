@@ -553,10 +553,5 @@ end
 isdisguised(c) = haskey(c,"disguised") && (c["disguised"] == "1")
 
 function read_disguised(d)
-    r = d.root
-    isnothing(r) && return Symbol[]
-    ns=EzXML.namespace(r)
-    all_recs=findall("//x:namespace/x:record",r, ["x"=>ns])
-    n=findall(isdisguised,all_recs)
-    [Symbol(ni["name"]) for ni in all_recs[n]]
+    [Symbol(r["name"]) for r in gir_items(d, "record") if isdisguised(r)]
 end

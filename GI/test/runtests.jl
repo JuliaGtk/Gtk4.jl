@@ -1,6 +1,6 @@
 using Test
 
-using GI, EzXML
+using GI
 
 # Glib_jll does not include typelibs, so use the ones installed on the system.
 GI.prepend_search_path("/usr/lib64/girepository-1.0")

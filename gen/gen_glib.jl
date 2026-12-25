@@ -1,4 +1,4 @@
-using GI, EzXML
+using GI
 GI.prepend_search_path("/usr/lib64/girepository-1.0")
 
 printstyled("Generating constants for GLib, GObject, and Gio\n";bold=true)
@@ -19,7 +19,7 @@ const_exports = Expr(:export)
 const_skip = [:E,:LN2,:LN10,:LOG_2_BASE_10,:PI,:PI_2,:PI_4,:SQRT2]
 
 c = GI.all_const_exprs!(const_mod, const_exports, ns, skiplist=const_skip; incl_typeinit=false)
-dglib = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
+dglib = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 GI.append_const_docs!(const_mod.args, "glib", dglib, c)
 push!(const_mod.args,const_exports)
 

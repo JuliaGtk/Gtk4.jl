@@ -1,4 +1,4 @@
-using GI, EzXML
+using GI
 GI.prepend_search_path("/usr/lib64/girepository-1.0")
 
 printstyled("Generating code for Gio\n";bold=true)
@@ -8,13 +8,13 @@ toplevel, exprs, exports = GI.output_exprs()
 path="../GObjects/src/gen"
 
 ns = GINamespace(:Gio,"2.0")
-d = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
+d = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 
 const_mod = Expr(:block)
 const_exports = Expr(:export)
 
 c = GI.all_const_exprs!(const_mod, const_exports, ns, skiplist=[:TlsProtocolVersion])
-dglib = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
+dglib = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 GI.append_const_docs!(const_mod.args, "gio", dglib, c)
 push!(const_mod.args,const_exports)
 

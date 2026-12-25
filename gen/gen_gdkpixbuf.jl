@@ -1,10 +1,10 @@
-using GI, EzXML
+using GI
 GI.prepend_search_path("/usr/lib64/girepository-1.0")
 
 printstyled("Generating code for GdkPixbuf\n";bold=true)
 
 ns = GINamespace(:GdkPixbuf,"2.0")
-d = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
+d = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 path="../GdkPixbufs/src/gen"
 
 GI.export_consts!(ns, path, "gdkpixbuf", []; doc_prefix = "gdk-pixbuf", doc_xml = d, export_constants = false)
