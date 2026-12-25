@@ -142,7 +142,7 @@ function gen_getter(func,v,m)
     p=_extract_instance_type(m)
     isnothing(p) && return nothing
     t=Symbol(p[end]) # the type name
-    return :($v(x::$t)=G_.$func(x))
+    return :($v(@nospecialize(x::$t))=G_.$func(x))
 end
 
 # for an instance method in `G_`, generate a setter method
@@ -150,7 +150,7 @@ function gen_setter(func,v,m)
     p=_extract_instance_type(m)
     isnothing(p) && return nothing
     t=Symbol(p[end]) # the type name
-    return :($v(x::$t,y)=G_.$func(x,y))
+    return :($v(@nospecialize(x::$t),y)=G_.$func(x,y))
 end
 
 function Base.:(==)(b::T, i::Integer) where T<:BitFlag
