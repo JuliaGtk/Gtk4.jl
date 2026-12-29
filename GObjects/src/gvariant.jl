@@ -34,8 +34,21 @@ end
 GVariant(::Type{T},x) where T = GVariant(convert(T, x))
 
 Base.:(==)(lhs::GVariant, rhs::GVariant) = G_.equal(lhs,rhs)
-Base.:(<)(lhs::GVariant, rhs::GVariant) = G_.compare(lhs, rhs) < 0
-Base.:(<=)(lhs::GVariant, rhs::GVariant) = G_.compare(lhs, rhs) <= 0
+# `g_variant_hash` does not support containers, but variants that are equal always print the same.
+Base.hash(gv::GVariant, h::UInt) = hash(G_.print(gv, true), hash(GVariant, h))
+
+function _compare(op, lhs::GVariant, rhs::GVariant)
+    type_string = G_.get_type_string(lhs)
+    if type_string != G_.get_type_string(rhs) || G_.is_container(lhs)
+        throw(ArgumentError("GVariants can only be ordered if they have the same non-container type"))
+    end
+    # `g_variant_compare` does not order NaN consistently.
+    type_string == "d" && return op(lhs[Float64], rhs[Float64])
+    op(G_.compare(lhs, rhs), 0)
+end
+Base.isless(lhs::GVariant, rhs::GVariant) = _compare(isless, lhs, rhs)
+Base.:(<)(lhs::GVariant, rhs::GVariant) = _compare(<, lhs, rhs)
+Base.:(<=)(lhs::GVariant, rhs::GVariant) = _compare(<=, lhs, rhs)
 
 variant_type_string(::Type{Bool}) = "b"
 variant_type_string(::Type{UInt8}) = "y"
@@ -72,6 +85,7 @@ end
 GVariantType(t::Type{T}) where T = G_.VariantType_new(variant_type_string(t))
 
 Base.:(==)(lhs::GVariantType, rhs::GVariantType) = G_.equal(lhs,rhs)
+Base.hash(gvt::GVariantType, h::UInt) = hash(G_.dup_string(gvt), hash(GVariantType, h))
 
 function show(io::IO, gvt::GVariantType)
     print(io, "GVariantType(\""*G_.dup_string(gvt)*"\")")

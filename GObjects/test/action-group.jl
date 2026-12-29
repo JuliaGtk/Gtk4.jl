@@ -316,3 +316,29 @@ show(IOBuffer(), GObjects.GVariantType(Any))
 @test_throws ErrorException show(IOBuffer(), GObjects.GVariantType(Float16))
 
 end
+
+@testset "gvariant hashing and ordering" begin
+
+for x in (true, 3, 6.5, NaN, "foo", (true, 3, "foo"))
+    @test isequal(GVariant(x), GVariant(x))
+    @test hash(GVariant(x)) == hash(GVariant(x))
+end
+# equality takes the type into account
+@test GVariant(Int32(3)) != GVariant(Int64(3))
+@test length(Set([GVariant(Int32(3)), GVariant(Int64(3)), GVariant(Int64(3))])) == 2
+@test Dict(GVariant("a") => 1)[GVariant("a")] == 1
+@test Dict(GObjects.GVariantType(Bool) => 1)[GObjects.GVariantType(Bool)] == 1
+
+@test [gv[Int] for gv in sort([GVariant(i) for i in (3, -1, 2)])] == [-1, 2, 3]
+@test [gv[String] for gv in sort([GVariant(s) for s in ("b", "a", "c")])] == ["a", "b", "c"]
+@test isequal([gv[Float64] for gv in sort([GVariant(x) for x in (NaN, 1.0, -Inf)])], [-Inf, 1.0, NaN])
+@test !(GVariant(NaN) < GVariant(1.0))
+@test !(GVariant(1.0) < GVariant(NaN))
+
+for op in (<, <=, isless)
+    @test_throws ArgumentError op(GVariant(1), GVariant("a"))
+    @test_throws ArgumentError op(GVariant(Int32(1)), GVariant(Int64(1)))
+    @test_throws ArgumentError op(GVariant((1, 2)), GVariant((1, 3)))
+end
+
+end
