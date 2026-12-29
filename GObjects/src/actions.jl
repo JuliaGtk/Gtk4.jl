@@ -12,7 +12,7 @@ GSimpleAction(name::AbstractString; kwargs...) = GSimpleAction(name, nothing; kw
 
 function GSimpleAction(name::AbstractString, parameter::Type{T}; kwargs...) where T
     pvtype = parameter == Nothing ? nothing : GVariantType(parameter)
-    GSimpleAction(name, pvtype)
+    GSimpleAction(name, pvtype; kwargs...)
 end
 
 """
@@ -28,7 +28,7 @@ Keyword arguments set the action's GObject properties.
 function GSimpleAction(name::AbstractString, parameter::Type{T},
                        initial_state; kwargs...) where T
     pvtype = parameter == Nothing ? nothing : GVariantType(parameter)
-    GSimpleAction(name, pvtype, GVariant(initial_state))
+    GSimpleAction(name, pvtype, GVariant(initial_state); kwargs...)
 end
 
 activate(a::GSimpleAction, par = nothing) = G_.activate(GAction(a), par)

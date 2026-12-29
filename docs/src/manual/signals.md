@@ -174,7 +174,7 @@ argument. For example:
 ### Old approach to @cfunction based signals
 The approach taken by Gtk.jl and earlier versions of Gtk4.jl is still supported, where you supply the return type and parameter types:
 ```julia
-signal_connect(cb, widget, signalname, return_type, parameter_type_tuple, after, user_data=widget)
+signal_connect(cb, widget, signalname, return_type, parameter_type_tuple; after=false, user_data=widget)
 ```
 where:
 
@@ -200,6 +200,8 @@ where:
 - `user_data` contains any additional information your callback needs
   to operate.  For example, you can pass other widgets, tuples of
   values, etc.  If omitted, it defaults to `widget`.
+
+The last two can also be given as positional arguments, in that order.
 
 The callback's arguments need to match the GTK documentation, with the
 exception of the `user_data` argument. (Rather than being a pointer,
@@ -229,7 +231,7 @@ function button_cb(widgetptr::Ptr, user_data)
      nothing                              # return type is void
 end
 
-signal_connect(button_cb, button, "clicked", Nothing, (), false, (label, counter))
+signal_connect(button_cb, button, "clicked", Nothing, (); user_data=(label, counter))
 ```
 
 You should note that the value of `counter[]` matches the display in the GUI.

@@ -73,6 +73,57 @@ a2 = GSimpleAction("do-something-else";enabled=false)
 a3 = GSimpleAction("do-something-again";enabled=true)
 @test a3.enabled == true
 
+a4 = GSimpleAction("with-parameter", Bool; enabled=false)
+@test a4.enabled == false
+@test GObjects.G_.get_parameter_type(a4) == GObjects.GVariantType(Bool)
+
+a5 = GSimpleAction("with-state", Nothing, true; enabled=false)
+@test a5.enabled == false
+@test a5.state == GVariant(true)
+
+end
+
+@testset "signal_connect arguments" begin
+
+order = Symbol[]
+a = GSimpleAction("ordered")
+# "after" handlers run last regardless of when they were connected
+signal_connect((_...) -> (push!(order, :after_keyword); nothing), a, "activate"; after=true)
+signal_connect((_...) -> (push!(order, :after_positional); nothing), a, "activate", true)
+signal_connect((_...) -> (push!(order, :default); nothing), a, "activate")
+signal_connect((_...) -> (push!(order, :before_keyword); nothing), a, "activate"; after=false)
+GObjects.activate(a)
+@test order == [:default, :before_keyword, :after_keyword, :after_positional]
+
+end
+
+@static if can_use_closure_cfunction()
+    @testset "signal_connect arguments with cfunction" begin
+
+    function record(ptr, par, user_data)
+        log, label = user_data
+        push!(log, label)
+        nothing
+    end
+    default_user_data = Ref{Any}()
+    function record_default(ptr, par, user_data)
+        default_user_data[] = user_data
+        nothing
+    end
+
+    order = Symbol[]
+    a = GSimpleAction("ordered")
+    types = (Ptr{GVariant},)
+    signal_connect(record, a, "activate", Nothing, types; after=true, user_data=(order, :after_keyword))
+    signal_connect(record, a, "activate", Nothing, types, true; user_data=(order, :mixed))
+    signal_connect(record, a, "activate", Nothing, types, true, (order, :after_positional))
+    signal_connect(record, a, "activate", Nothing, types; user_data=(order, :default))
+    signal_connect(record_default, a, "activate", Nothing, types)
+    GObjects.activate(a)
+    @test order == [:default, :after_keyword, :mixed, :after_positional]
+    @test default_user_data[] === a
+
+    end
 end
 
 @testset "simple action group" begin

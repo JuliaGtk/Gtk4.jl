@@ -1,6 +1,6 @@
 """
     signal_connect(callback, widget::GObject, signal_name; after=false)
-    signal_connect(callback, widget::GObject, signal_name, return_type, argument_types, after=false; user_data=widget)
+    signal_connect(callback, widget::GObject, signal_name, return_type, argument_types; after=false, user_data=widget)
 
 Connects `callback` to `signal_name` on `widget`, so that `callback` is invoked
 whenever `widget` emits that signal. Returns a handler ID (a `Culong`) that can be
@@ -18,16 +18,27 @@ argument is converted to and from a Julia value via `GValue`. Pass `after=true` 
 have `callback` run after GTK's own default handler for the signal.
 
 The five-argument form calls `callback` directly with the C argument types listed in
-`argument_types` and return type `return_type`, bypassing `GValue` conversion. It
-exists for signals or argument types not supported by that conversion machinery.
+`argument_types` and return type `return_type`, bypassing `GValue` conversion. This
+takes more care to set up but performs better, and it supports signals and argument
+types that the conversion machinery does not. `callback` is called with a pointer to
+`widget`, the signal's own parameters, and `user_data`.
+
+In both forms `after` can also be given as the next positional argument, followed in
+the five-argument form by `user_data`.
 
 See also [`signal_emit`](@ref).
 """
 function signal_connect(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
-        ::Type{RT}, param_types::Tuple, after::Bool = false, user_data::CT = w) where {CT, RT}
+        ::Type{RT}, param_types::Tuple, after::Bool, user_data) where RT
     # could use signal_query to check RT and param_types and throw an error if not correct
     signal_connect_generic(cb, w, sig, RT, param_types, after, user_data)
 end
+signal_connect(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
+        ::Type{RT}, param_types::Tuple, after::Bool; user_data = w) where RT =
+    signal_connect(cb, w, sig, RT, param_types, after, user_data)
+signal_connect(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
+        ::Type{RT}, param_types::Tuple; after::Bool = false, user_data = w) where RT =
+    signal_connect(cb, w, sig, RT, param_types, after, user_data)
 
 function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
         ::Type{RT}, param_types::Tuple, after::Bool = false, user_data::CT = w) where {CT, RT}
@@ -43,9 +54,11 @@ function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::Ab
                  after ? ConnectFlags_AFTER : 0)
 end
 
-function signal_connect(@nospecialize(cb::Function), @nospecialize(w::GObject), sig::AbstractStringLike, after::Bool = false)
+function signal_connect(@nospecialize(cb::Function), @nospecialize(w::GObject), sig::AbstractStringLike, after::Bool)
     _signal_connect(cb, w, sig, after, false, nothing, nothing)
 end
+signal_connect(@nospecialize(cb::Function), @nospecialize(w::GObject), sig::AbstractStringLike; after::Bool = false) =
+    signal_connect(cb, w, sig, after)
 
 struct GClosure
     handle::Ptr{Nothing}
@@ -190,7 +203,7 @@ signal_handler_block(@nospecialize(w::GObject), handler_id::Culong) =
     ccall((:g_signal_handler_block, libgobject), Nothing, (Ptr{GObject}, Culong), w, handler_id)
 
 """
-    signal_handler_block(w::GObject, id)
+    signal_handler_unblock(w::GObject, id)
 
 Unblock a signal handler that had been previously blocked.
 
