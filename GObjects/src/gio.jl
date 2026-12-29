@@ -77,17 +77,37 @@ function Base.haskey(s::GSettings, key::AbstractString)
     G_.has_key(ss, key)
 end
 
-# GLib aborts the process when asked for a key that is not in the schema.
-check_settings_key(s::GSettings, key::AbstractString) = haskey(s, key) || throw(KeyError(key))
+# GVariant type string => (Julia type, getter, setter)
+const settings_accessors = Dict(
+    "b" => (Bool, G_.get_boolean, G_.set_boolean),
+    "i" => (Int32, G_.get_int, G_.set_int),
+    "u" => (UInt32, G_.get_uint, G_.set_uint),
+    "x" => (Int64, G_.get_int64, G_.set_int64),
+    "t" => (UInt64, G_.get_uint64, G_.set_uint64),
+    "d" => (Float64, G_.get_double, G_.set_double),
+    "s" => (String, G_.get_string, G_.set_string),
+)
 
-let gsettings_fns = Expr(:block)
-    for i = 1:length(fundamental_types)
-        (name, ctype, juliatype, g_value_fn, g_variant_fn) = fundamental_types[i]
-        if g_value_fn in [:boolean,:double,:int64,:string,:uint64,:int,:uint]
-            push!(gsettings_fns.args, :( getindex(gs::GSettings, key::AbstractString, ::Type{T}) where {T <: $juliatype} = (check_settings_key(gs, key); G_.$(Symbol("get_", g_value_fn))(gs, key))))
-            push!(gsettings_fns.args, :( setindex!(gs::GSettings, val::$juliatype, key::AbstractString) = (check_settings_key(gs, key); G_.$(Symbol("set_", g_value_fn))(gs, key, val); gs)))
-        end
-    end
-    Core.eval(GLib, gsettings_fns)
+function _settings_accessors(s::GSettings, key::AbstractString)
+    # GLib aborts the process when asked for a key that is not in the schema.
+    haskey(s, key) || throw(KeyError(key))
+    ss=s.settings_schema
+    type_string = G_.dup_string(G_.get_value_type(G_.get_key(ss, key)))
+    haskey(settings_accessors, type_string) ||
+        error("Settings key \"$key\" has unsupported GVariant type \"$type_string\"")
+    settings_accessors[type_string]
 end
 
+function getindex(gs::GSettings, key::AbstractString, ::Type{T}) where {T <: Union{Real,AbstractString}}
+    _, getter, _ = _settings_accessors(gs, key)
+    convert(T, getter(gs, key))
+end
+
+function setindex!(gs::GSettings, val::Union{Real,AbstractString}, key::AbstractString)
+    S, _, setter = _settings_accessors(gs, key)
+    if !setter(gs, key, convert(S, val))
+        G_.is_writable(gs, key) || error("Settings key \"$key\" is not writable")
+        throw(ArgumentError("$(repr(val)) is outside the range allowed for settings key \"$key\""))
+    end
+    gs
+end
