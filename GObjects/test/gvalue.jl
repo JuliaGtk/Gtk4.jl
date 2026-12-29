@@ -104,3 +104,32 @@ set_gtk_property!(a, astring, false)
 set_gtk_property!(a, astring, Bool, 1)
 
 end
+
+@testset "ownership of property values" begin
+
+# A value read from a property must stay valid after the memory backing the property is
+# released and reused, so allocate many values of the same size before checking it.
+a = GSimpleAction("owned", Bool, "initial state")
+read_type(a) = (a.parameter_type, get_gtk_property(a, "parameter-type", GObjects.GVariantType))
+types = read_type(a)
+filler = [GObjects.GVariantType(Int32) for i = 1:1000]
+@test all(==(GObjects.GVariantType(Bool)), types)
+
+states = (a.state, get_gtk_property(a, "state", GVariant))
+GObjects.set_state(a, GVariant("replacement state"))
+filler = [GVariant("replacement $i") for i = 1:1000]
+@test all(s -> s[String] == "initial state", states)
+
+# each value is released exactly once
+for i = 1:1000
+    a.parameter_type
+    a.state
+end
+GC.gc()
+@test a.parameter_type == GObjects.GVariantType(Bool)
+@test a.state[String] == "replacement state"
+
+@test GSimpleAction("stateless").parameter_type === nothing
+@test GSimpleAction("stateless").state === nothing
+
+end

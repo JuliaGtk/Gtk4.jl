@@ -265,6 +265,18 @@ function getindex(gv::Base.Ref{GValue}, ::Type{Any})
 end
 #end
 
+# Wrappers for boxed types and variants extracted from a `GValue` borrow its contents. Return a
+# value that remains valid after the `GValue` is unset. This is not done when extracting signal
+# arguments because handlers may need to modify a boxed argument, such as a text iterator, in place.
+owned_value(x) = x
+owned_value(x::GBoxed) = typeof(x)(oftype(x.handle, glib_ref(x)), true)
+function owned_value(x::GVariant)
+    ref = GVariant(ccall((:g_variant_ref, libglib), Ptr{GVariant}, (Ptr{GVariant},), x))
+    finalizer(ref) do v
+        ccall((:g_variant_unref, libglib), Nothing, (Ptr{GVariant},), v.handle)
+    end
+end
+
 """
     get_gtk_property(w::GObject, name::AbstractString, ::Type{T})
 
@@ -278,10 +290,11 @@ Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), nam
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
     val = v[T]
-    ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), v)
     if (isa(val, GBoxed) || isa(val, GObject) || isa(val, GInterface) || isa(val, GVariant)) && val.handle==C_NULL
-        return nothing
+        val = nothing
     end
+    val = owned_value(val)
+    ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), v)
     return val
 end
 
@@ -301,10 +314,11 @@ Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), nam
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
     val = v[Any]
-    ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), v)
     if (isa(val, GBoxed) || isa(val, GObject) || isa(val, GInterface) || isa(val, GVariant)) && val.handle==C_NULL
-        return nothing
+        val = nothing
     end
+    val = owned_value(val)
+    ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), v)
     return val
 end
 
