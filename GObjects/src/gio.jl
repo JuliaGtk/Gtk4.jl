@@ -72,17 +72,20 @@ function Base.keys(s::GSettings)
     G_.list_keys(ss)
 end
 
-function Base.haskey(s::GSettings)
+function Base.haskey(s::GSettings, key::AbstractString)
     ss=s.settings_schema
-    G_.has_key(ss)
+    G_.has_key(ss, key)
 end
+
+# GLib aborts the process when asked for a key that is not in the schema.
+check_settings_key(s::GSettings, key::AbstractString) = haskey(s, key) || throw(KeyError(key))
 
 let gsettings_fns = Expr(:block)
     for i = 1:length(fundamental_types)
         (name, ctype, juliatype, g_value_fn, g_variant_fn) = fundamental_types[i]
         if g_value_fn in [:boolean,:double,:int64,:string,:uint64,:int,:uint]
-            push!(gsettings_fns.args, :( getindex(gs::GSettings, key::AbstractString, ::Type{T}) where {T <: $juliatype} = G_.$(Symbol("get_", g_value_fn))(gs, key)[1]))
-            push!(gsettings_fns.args, :( setindex!(gs::GSettings, val::$juliatype, key::AbstractString) = G_.$(Symbol("set_", g_value_fn))(gs, key, val)[1]))
+            push!(gsettings_fns.args, :( getindex(gs::GSettings, key::AbstractString, ::Type{T}) where {T <: $juliatype} = (check_settings_key(gs, key); G_.$(Symbol("get_", g_value_fn))(gs, key))))
+            push!(gsettings_fns.args, :( setindex!(gs::GSettings, val::$juliatype, key::AbstractString) = (check_settings_key(gs, key); G_.$(Symbol("set_", g_value_fn))(gs, key, val); gs)))
         end
     end
     Core.eval(GLib, gsettings_fns)

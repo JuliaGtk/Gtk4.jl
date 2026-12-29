@@ -15,6 +15,7 @@ include("list.jl")
 include("gvalue.jl")
 
 include("gfile.jl")
+include("gsettings.jl")
 include("gmenu.jl")
 include("action-group.jl")
 end
