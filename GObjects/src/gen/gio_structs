@@ -709,7 +709,7 @@ begin
     gtype_wrapper_cache[:GFileMonitor] = GFileMonitorLeaf
     register_g_type!(GFileMonitor, (()->ccall(("g_file_monitor_get_type", libgio), GType, ())))
     register_signals!(GFileMonitor, [:changed])
-    register_signal_types!(GFileMonitor, Dict{Symbol, Tuple{Any, Any}}(:changed => (:Nothing, Any[:(Ptr{GObject}), :(Ptr{GObject}), :UInt32])))
+    register_signal_types!(GFileMonitor, Dict{Symbol, Tuple{Any, Any}}(:changed => (:Nothing, Any[:(Ptr{GObject}), :(Ptr{GObject}), :FileMonitorEvent])))
     abstract type GFileOutputStream <: GOutputStream end
     mutable struct GFileOutputStreamLeaf <: GFileOutputStream
         handle::Ptr{GObject}
@@ -949,7 +949,7 @@ begin
     gtype_wrapper_cache[:GMountOperation] = GMountOperationLeaf
     register_g_type!(GMountOperation, (()->ccall(("g_mount_operation_get_type", libgio), GType, ())))
     register_signals!(GMountOperation, [:aborted, :ask_password, :ask_question, :reply, :show_processes, :show_unmount_progress])
-    register_signal_types!(GMountOperation, Dict{Symbol, Tuple{Any, Any}}(:show_unmount_progress => (:Nothing, [:Cstring, :Int64, :Int64]), :show_processes => (:Nothing, Any[:Cstring, :(Ptr{GArray}), :(Ptr{Cstring})]), :ask_password => (:Nothing, [:Cstring, :Cstring, :Cstring, :UInt32]), :aborted => (:Nothing, Any[]), :ask_question => (:Nothing, Any[:Cstring, :(Ptr{Cstring})]), :reply => (:Nothing, [:UInt32])))
+    register_signal_types!(GMountOperation, Dict{Symbol, Tuple{Any, Any}}(:show_unmount_progress => (:Nothing, [:Cstring, :Int64, :Int64]), :show_processes => (:Nothing, Any[:Cstring, :(Ptr{GArray}), :(Ptr{Cstring})]), :ask_password => (:Nothing, [:Cstring, :Cstring, :Cstring, :AskPasswordFlags]), :aborted => (:Nothing, Any[]), :ask_question => (:Nothing, Any[:Cstring, :(Ptr{Cstring})]), :reply => (:Nothing, [:MountOperationResult])))
     abstract type GNativeSocketAddress <: GSocketAddress end
     mutable struct GNativeSocketAddressLeaf <: GNativeSocketAddress
         handle::Ptr{GObject}
@@ -1247,7 +1247,7 @@ begin
     gtype_wrapper_cache[:GSocketClient] = GSocketClientLeaf
     register_g_type!(GSocketClient, (()->ccall(("g_socket_client_get_type", libgio), GType, ())))
     register_signals!(GSocketClient, [:event])
-    register_signal_types!(GSocketClient, Dict{Symbol, Tuple{Any, Any}}(:event => (:Nothing, Any[:UInt32, :(Ptr{GObject}), :(Ptr{GObject})])))
+    register_signal_types!(GSocketClient, Dict{Symbol, Tuple{Any, Any}}(:event => (:Nothing, Any[:SocketClientEvent, :(Ptr{GObject}), :(Ptr{GObject})])))
     abstract type GSocketConnection <: GIOStream end
     mutable struct GSocketConnectionLeaf <: GSocketConnection
         handle::Ptr{GObject}
@@ -1275,7 +1275,7 @@ begin
     gtype_wrapper_cache[:GSocketListener] = GSocketListenerLeaf
     register_g_type!(GSocketListener, (()->ccall(("g_socket_listener_get_type", libgio), GType, ())))
     register_signals!(GSocketListener, [:event])
-    register_signal_types!(GSocketListener, Dict{Symbol, Tuple{Any, Any}}(:event => (:Nothing, Any[:UInt32, :(Ptr{GObject})])))
+    register_signal_types!(GSocketListener, Dict{Symbol, Tuple{Any, Any}}(:event => (:Nothing, Any[:SocketListenerEvent, :(Ptr{GObject})])))
     abstract type GSocketService <: GSocketListener end
     mutable struct GSocketServiceLeaf <: GSocketService
         handle::Ptr{GObject}
@@ -1437,7 +1437,7 @@ begin
     gtype_wrapper_cache[:GTlsConnection] = GTlsConnectionLeaf
     register_g_type!(GTlsConnection, (()->ccall(("g_tls_connection_get_type", libgio), GType, ())))
     register_signals!(GTlsConnection, [:accept_certificate])
-    register_signal_types!(GTlsConnection, Dict{Symbol, Tuple{Any, Any}}(:accept_certificate => (:Cint, Any[:(Ptr{GObject}), :UInt32])))
+    register_signal_types!(GTlsConnection, Dict{Symbol, Tuple{Any, Any}}(:accept_certificate => (:Cint, Any[:(Ptr{GObject}), :TlsCertificateFlags])))
     abstract type GTlsDatabase <: GObject end
     mutable struct GTlsDatabaseLeaf <: GTlsDatabase
         handle::Ptr{GObject}
@@ -2174,7 +2174,7 @@ begin
         GLib.signal_connect_generic(f, object, "new-connection", Cint, (Ptr{GObject},), after, user_data)
     end
     function on_changed(f, object::GFileMonitor, user_data = object, after = false)
-        GLib.signal_connect_generic(f, object, "changed", Nothing, (Ptr{GObject}, Ptr{GObject}, UInt32), after, user_data)
+        GLib.signal_connect_generic(f, object, "changed", Nothing, (Ptr{GObject}, Ptr{GObject}, FileMonitorEvent), after, user_data)
     end
     function on_got_completion_data(f, object::GFilenameCompleter, user_data = object, after = false)
         GLib.signal_connect_generic(f, object, "got-completion-data", Nothing, (), after, user_data)
@@ -2189,13 +2189,13 @@ begin
         GLib.signal_connect_generic(f, object, "aborted", Nothing, (), after, user_data)
     end
     function on_ask_password(f, object::GMountOperation, user_data = object, after = false)
-        GLib.signal_connect_generic(f, object, "ask-password", Nothing, (Cstring, Cstring, Cstring, UInt32), after, user_data)
+        GLib.signal_connect_generic(f, object, "ask-password", Nothing, (Cstring, Cstring, Cstring, AskPasswordFlags), after, user_data)
     end
     function on_ask_question(f, object::GMountOperation, user_data = object, after = false)
         GLib.signal_connect_generic(f, object, "ask-question", Nothing, (Cstring, Ptr{Cstring}), after, user_data)
     end
     function on_reply(f, object::GMountOperation, user_data = object, after = false)
-        GLib.signal_connect_generic(f, object, "reply", Nothing, (UInt32,), after, user_data)
+        GLib.signal_connect_generic(f, object, "reply", Nothing, (MountOperationResult,), after, user_data)
     end
     function on_show_processes(f, object::GMountOperation, user_data = object, after = false)
         GLib.signal_connect_generic(f, object, "show-processes", Nothing, (Cstring, Ptr{GArray}, Ptr{Cstring}), after, user_data)
@@ -2237,10 +2237,10 @@ begin
         GLib.signal_connect_generic(f, object, "action-state-changed", Nothing, (Cstring, GVariant), after, user_data)
     end
     function on_event(f, object::GSocketClient, user_data = object, after = false)
-        GLib.signal_connect_generic(f, object, "event", Nothing, (UInt32, Ptr{GObject}, Ptr{GObject}), after, user_data)
+        GLib.signal_connect_generic(f, object, "event", Nothing, (SocketClientEvent, Ptr{GObject}, Ptr{GObject}), after, user_data)
     end
     function on_event(f, object::GSocketListener, user_data = object, after = false)
-        GLib.signal_connect_generic(f, object, "event", Nothing, (UInt32, Ptr{GObject}), after, user_data)
+        GLib.signal_connect_generic(f, object, "event", Nothing, (SocketListenerEvent, Ptr{GObject}), after, user_data)
     end
     function on_incoming(f, object::GSocketService, user_data = object, after = false)
         GLib.signal_connect_generic(f, object, "incoming", Cint, (Ptr{GObject}, Ptr{GObject}), after, user_data)
@@ -2249,7 +2249,7 @@ begin
         GLib.signal_connect_generic(f, object, "run", Cint, (Ptr{GObject}, Ptr{GObject}), after, user_data)
     end
     function on_accept_certificate(f, object::GTlsConnection, user_data = object, after = false)
-        GLib.signal_connect_generic(f, object, "accept-certificate", Cint, (Ptr{GObject}, UInt32), after, user_data)
+        GLib.signal_connect_generic(f, object, "accept-certificate", Cint, (Ptr{GObject}, TlsCertificateFlags), after, user_data)
     end
     function on_drive_changed(f, object::GVolumeMonitor, user_data = object, after = false)
         GLib.signal_connect_generic(f, object, "drive-changed", Nothing, (Ptr{GObject},), after, user_data)

@@ -360,10 +360,14 @@ function get_ret_type(signalinfo::GISignalInfo)
 end
 
 function get_arg_types(signalinfo::GISignalInfo)
-    map(get_args(signalinfo)) do arg
-        argtype = extract_type(arg)
-        argtype.ctype
-    end
+    map(signal_arg_type, get_args(signalinfo))
+end
+
+# Handlers receive enums and flags as the Julia type, which has the same size as the C type.
+function signal_arg_type(arg::GIArgInfo)
+    typ = extract_type(arg)
+    is_enum = typ isa Union{TypeDesc{Type{CEnum.Cenum}},TypeDesc{Type{BitFlags.BitFlag}}}
+    is_enum && !is_pointer(get_type_info(arg)) ? typ.jstype : typ.ctype
 end
 
 ## Signal output

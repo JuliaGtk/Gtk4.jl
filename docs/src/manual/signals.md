@@ -243,7 +243,7 @@ them up using `signal_argument_types`:
 
 ```julia
 julia> Gtk4.GLib.signal_argument_types(GtkEventControllerKey, :key_pressed)
-(UInt32, UInt32, UInt32)
+(UInt32, UInt32, Gtk4.ModifierType)
 ```
 
 Use the result as `parameter_type_tuple`. Similarly, `signal_return_type` gives the return type.

@@ -475,7 +475,7 @@ begin
     gtype_wrapper_cache[:GdkDrag] = GdkDragLeaf
     register_g_type!(GdkDrag, (()->ccall(("gdk_drag_get_type", libgtk4), GType, ())))
     register_signals!(GdkDrag, [:cancel, :dnd_finished, :drop_performed])
-    register_signal_types!(GdkDrag, Dict{Symbol, Tuple{Any, Any}}(:dnd_finished => (:Nothing, Any[]), :cancel => (:Nothing, [:UInt32]), :drop_performed => (:Nothing, Any[])))
+    register_signal_types!(GdkDrag, Dict{Symbol, Tuple{Any, Any}}(:dnd_finished => (:Nothing, Any[]), :cancel => (:Nothing, [:DragCancelReason]), :drop_performed => (:Nothing, Any[])))
     abstract type GdkDrop <: GObject end
     mutable struct GdkDropLeaf <: GdkDrop
         handle::Ptr{GObject}
@@ -873,7 +873,7 @@ begin
         GLib.signal_connect_generic(f, object, "invalidate-size", Nothing, (), after, user_data)
     end
     function on_cancel(f, object::GdkDrag, user_data = object, after = false)
-        GLib.signal_connect_generic(f, object, "cancel", Nothing, (UInt32,), after, user_data)
+        GLib.signal_connect_generic(f, object, "cancel", Nothing, (DragCancelReason,), after, user_data)
     end
     function on_dnd_finished(f, object::GdkDrag, user_data = object, after = false)
         GLib.signal_connect_generic(f, object, "dnd-finished", Nothing, (), after, user_data)

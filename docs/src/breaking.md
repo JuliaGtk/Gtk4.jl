@@ -47,7 +47,9 @@ To get the integer, use `Integer(binding.flags)`.
 
 Using an integer mask with a `ModifierType` still works and gives an integer, so handlers that use `Gtk4.ModifierType(state & Gtk4.MODIFIER_MASK)` do not need to be changed.
 
-Handlers connected with explicit argument types, including those connected using functions like `Gtk4.on_key_pressed`, still receive integers.
+Handlers connected using functions like `Gtk4.on_key_pressed` also receive the flag type. If the handler declares the type of such an argument as an integer, as in `state::UInt32`, remove the declaration or use the flag type. `GLib.signal_argument_types` gives the flag type too.
+
+Handlers connected using `signal_connect` with explicit argument types receive the types given.
 
 ### Enums read from properties and passed to signal handlers are no longer integers
 
@@ -57,7 +59,7 @@ Most code does not need to be changed. Unlike flags, enums can still be compared
 
 However, an enum is not an `Integer`. Convert it using `Integer(widget.halign)` before using it as an array index or passing it to a function that requires an `Integer`. Enums are also printed differently, as `Align_CENTER` rather than `3`.
 
-As with flags, handlers connected with explicit argument types still receive integers.
+As with flags, handlers connected using functions like `Gtk4.on_move_focus` also receive the enum type, while those connected using `signal_connect` with explicit argument types receive the types given.
 
 Two things depend on which version of the CEnum package is installed. Other packages in your environment may hold it at version 0.5, where they do not work:
 
