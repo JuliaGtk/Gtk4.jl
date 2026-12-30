@@ -93,6 +93,93 @@ end
 
 end
 
+@testset "starting and stopping the main loop" begin
+
+function loop_works()
+    called = Ref(false)
+    g_idle_add() do
+        called[] = true
+        false
+    end
+    timedwait(() -> called[], 5.0) === :ok
+end
+
+GObjects.stop_main_loop(true)
+@test !GObjects.is_loop_running()
+@test GObjects.stop_main_loop(true) === nothing
+
+# starting twice before the task first runs starts a single task
+task = GObjects.start_main_loop()
+@test GObjects.start_main_loop() === task
+@test GObjects.start_main_loop(true) === task
+@test GObjects.is_loop_running()
+
+# starting cancels a stop that has not taken effect
+GObjects.stop_main_loop()
+@test GObjects.start_main_loop(true) === task
+sleep(0.1)
+@test !istaskdone(task)
+@test loop_works()
+
+# stopping before the task first runs
+GObjects.stop_main_loop(true)
+task = GObjects.start_main_loop()
+GObjects.stop_main_loop(true)
+@test istaskdone(task)
+@test !GObjects.is_loop_running()
+
+# pausing a loop that is not running does not start it
+@test GObjects.pause_main_loop(() -> 1) == 1
+@test !GObjects.is_loop_running()
+
+GObjects.start_main_loop(true)
+@test GObjects.pause_main_loop(() -> 1) == 1
+@test loop_works()
+
+end
+
+@testset "main loop run by an application" begin
+
+function run_app(before)
+    app = GObjects.GApplication("julia.gobjects.test$(getpid())")
+    results = Dict{Symbol,Any}()
+    signal_connect(app, "activate") do _
+        ccall((:g_application_hold, GObjects.libgio), Cvoid, (Ptr{GObject},), app)
+        results[:running_in_activate] = GObjects.is_loop_running()
+        results[:start_in_activate] = GObjects.start_main_loop(true)
+        g_timeout_add(10) do
+            results[:running] = GObjects.is_loop_running()
+            results[:start] = GObjects.start_main_loop(true)
+            GObjects.stop_main_loop(true)  # has no effect
+            results[:paused] = @test_logs (:warn,) GObjects.pause_main_loop(() -> 1)
+            ccall((:g_application_release, GObjects.libgio), Cvoid, (Ptr{GObject},), app)
+            false
+        end
+        nothing
+    end
+    before()
+    run(app)
+    results
+end
+
+expected = Dict(:running_in_activate => true, :start_in_activate => nothing,
+                :running => true, :start => nothing, :paused => 1)
+
+GObjects.stop_main_loop(true)
+@test run_app(() -> nothing) == expected
+@test !GObjects.is_loop_running()
+
+# a loop that is being stopped, or has not yet begun to run, does not compete with the application
+GObjects.start_main_loop(true)
+@test @test_logs(run_app(GObjects.stop_main_loop)) == expected
+@test @test_logs((:warn,), run_app(GObjects.start_main_loop)) == expected
+@test !GObjects.is_loop_running()
+
+GObjects.start_main_loop(true)
+@test GObjects.is_loop_running()
+
+end
+
 @testset "guarded" begin
 
 unhandled = convert(Cint, false)

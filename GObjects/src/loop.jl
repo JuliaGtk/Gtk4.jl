@@ -75,10 +75,20 @@ Related GTK function: [`g_source_remove`()]($(gtkdoc_func_url("glib","source_rem
 """
 g_source_remove(id) = G_.source_remove(id)
 
+# Set to `false` to ask the task started by `start_main_loop` to finish.
 const g_main_running = Ref{Bool}(true)
 
 # The task most recently started by `start_main_loop`, which may have finished.
 global glib_main_task::Union{Task,Nothing} = nothing
+
+# The task that is running the loop, or is scheduled to, or `nothing` if there is none.
+function _active_main_task()
+    task = glib_main_task
+    task === nothing || istaskdone(task) ? nothing : task
+end
+
+# Number of calls to `run(::GApplication)` in progress.
+const g_applications_running = Ref(0)
 
 function iterate_loop(t)
     if !g_main_running[]
@@ -97,12 +107,14 @@ end
 """
     is_loop_running() -> Bool
 
-Return true if the default GLib main event loop is running.
-
-Related GTK function: [`g_main_depth`()]($(gtkdoc_func_url("glib","main_depth")))
+Return true if the default GLib main event loop is running, whether it was started by
+[`start_main_loop`](@ref) or by the `run` method of a `GApplication`.
 """
 function is_loop_running()
-    return G_.main_depth() != 0
+    # `g_main_depth` is nonzero only while the current thread is dispatching an event source. It
+    # detects a loop started in some other way, for example by a C library.
+    task = _active_main_task()
+    (task !== nothing && istaskstarted(task)) || g_applications_running[] > 0 || G_.main_depth() != 0
 end
 
 """
@@ -118,8 +130,9 @@ See also [`stop_main_loop`](@ref).
 """
 function start_main_loop(wait=false)
     @debug("Starting GLib main loop using g_main_context_iteration()")
-    # if a glib main-loop is already running, we don't need to start a new one
-    if !is_loop_running()
+    if _active_main_task() !== nothing
+        g_main_running[] = true  # cancel a stop that has not taken effect yet
+    elseif !is_loop_running()
         g_main_running[] = true
         global glib_main_task = schedule(Task(glib_main))
     end
@@ -134,8 +147,7 @@ function start_main_loop(wait=false)
             end
         end
     end
-    task = glib_main_task
-    task === nothing || istaskdone(task) ? nothing : task
+    _active_main_task()
 end
 
 """
@@ -150,12 +162,13 @@ Does not affect loop operation if GApplication's `run()` method is being used in
 See also [`start_main_loop`](@ref).
 """
 function stop_main_loop(wait=false)
-    g_main_running[] || return nothing  # we are either already stopped or in a GApplication
+    task = _active_main_task()
+    task === nothing && return nothing  # we are either already stopped or in a GApplication
     g_main_running[] = false
     ccall((:g_main_context_wakeup, libglib), Cvoid, (Ptr{Cvoid},), C_NULL)
     if wait
         i=1
-        while is_loop_running()
+        while !istaskdone(task)
             sleep(0.001)
             i+=1
             if i>1000
@@ -173,17 +186,18 @@ end
 Pauses the GLib event loop around a function. Restores the original state of the event loop after calling the function. This function does not pause the event loop if it is being run by a `GApplication`.
 """
 function pause_main_loop(f)
-    was_running = is_loop_running()
-    if was_running && g_main_running[] == false
-        @warn("GLib main loop is running, but not via `glib_main`. Pausing the main loop inside a GApplication is not currently supported, so the function will be called without pausing.")
-        f()
-        return
+    if _active_main_task() === nothing
+        if is_loop_running()
+            @warn("GLib main loop is running, but not via `glib_main`. Pausing the main loop inside a GApplication is not currently supported, so the function will be called without pausing.")
+        end
+        return f()
     end
-    was_running && stop_main_loop(true)
+    restart = g_main_running[]  # false if the loop was already being stopped
+    stop_main_loop(true)
     try
         f()
     finally
-        was_running && start_main_loop(true)
+        restart && start_main_loop(true)
     end
 end
 
@@ -236,11 +250,17 @@ Calls `g_application_run`, starting the main loop. If the loop is already runnin
 starting the application loop.
 """
 function run(app::GApplication)
-    if is_loop_running()
+    if _active_main_task() !== nothing
+        stopping = !g_main_running[]
         stop_main_loop(true)
-        @warn("A main loop is already running. Stopping it and starting a new one for the application.")
+        stopping || @warn("A main loop is already running. Stopping it and starting a new one for the application.")
     end
-    ccall(("g_application_run", libgio), Int32, (Ptr{GObject}, Int32, Ptr{Cstring}), app, 0, C_NULL)
+    g_applications_running[] += 1
+    try
+        ccall(("g_application_run", libgio), Int32, (Ptr{GObject}, Int32, Ptr{Cstring}), app, 0, C_NULL)
+    finally
+        g_applications_running[] -= 1
+    end
 end
 register(app::GApplication) = G_.register(app, nothing)
 activate(app::GApplication) = G_.activate(app)
