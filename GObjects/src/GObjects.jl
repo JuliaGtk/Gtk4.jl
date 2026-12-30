@@ -54,7 +54,8 @@ if VERSION >= v"1.11"
         :activate, :set_state, :cancel_after_delay,
         :start_main_loop, :stop_main_loop, :pause_main_loop, :is_loop_running,
         :get_uv_loop_integration, :set_uv_loop_integration, :is_uv_loop_integration_enabled,
-        :set_log_writer_func, :suppress_C_messages, :show_C_messages))
+        :set_log_writer_func, :suppress_C_messages, :show_C_messages, :gc_ref,
+        :gobject_maybe_sink, :delboxed, :gboxed_types, :find_leaf_type_if_not_null))
 end
 
 Maybe(T) = Union{T,Nothing}
