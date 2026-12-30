@@ -186,20 +186,21 @@ function g_type(::Type{T}) where T
     _leaf_g_type_cache[T] = v
     v
 end
-const _flags_types = Dict{GType,Type}()
+const _enum_types = Dict{GType,Type}()
 
-# Finds the `BitFlag` type registered for the GType `gtyp`, or `nothing` if there is none.
-# The name of a flags GType is the Julia name preceded by a namespace, for example
-# "GdkModifierType". Comparing names first avoids calling, and thus compiling, the lookup
-# function of every registered flag type.
-function _flags_type(gtyp::GType)
-    cached = get(_flags_types, gtyp, nothing)
+# Finds the `Cenum` or `BitFlag` type registered for the enum or flags GType `gtyp`, or
+# `nothing` if there is none. The name of such a GType is the Julia name preceded by a
+# namespace, in one of the forms "GdkModifierType" and "cairo_line_cap_t". Comparing names
+# first avoids calling, and thus compiling, the lookup function of every registered type.
+function _enum_type(gtyp::GType)
+    cached = get(_enum_types, gtyp, nothing)
     cached !== nothing && return cached
-    name = String(g_type_name(gtyp))
+    name = lowercase(replace(chopsuffix(String(g_type_name(gtyp)), "_t"), "_" => ""))
     for d in Iterators.flatten(((_leaf_g_types,), _g_type_providers))
         for (T, f) in d
-            if T <: BitFlag && endswith(name, String(nameof(T))) && f()::GType == gtyp
-                _flags_types[gtyp] = T
+            if T <: Union{CEnum.Cenum,BitFlag} && endswith(name, lowercase(String(nameof(T)))) &&
+               f()::GType == gtyp
+                _enum_types[gtyp] = T
                 return T
             end
         end

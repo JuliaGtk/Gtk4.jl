@@ -32,9 +32,12 @@ mods = Gtk4.ModifierType_CONTROL_MASK | Gtk4.ModifierType_SHIFT_MASK
 @test 2 & state[] == 0
 signal_handler_disconnect(gk, id)
 
-flagtypes = [T for d in GLib._g_type_providers for T in keys(d) if T <: GLib.BitFlag]
-@test Gtk4.ModifierType in flagtypes
-@test all(T -> GLib._flags_type(GLib.g_type(T)) === T, flagtypes)
+# every registered enum and flags type can be found from its GType
+enumtypes = [T for d in GLib._g_type_providers for T in keys(d) if T <: Union{GLib.BitFlag,GLib.CEnum.Cenum}]
+@test Gtk4.ModifierType in enumtypes
+@test Gtk4.Align in enumtypes
+@test Gtk4.Pango.Cairo.LineCap in enumtypes
+@test all(T -> GLib._enum_type(GLib.g_type(T)) === T, enumtypes)
 
 delete!(c, gk)
 t = Gtk4.find_controller(c,GtkEventControllerKey)

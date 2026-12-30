@@ -73,6 +73,14 @@ end
 @testset "gvalue enums" begin
 
 gv = GObjects.gvalue(GObjects.FileType_REGULAR)
+@test gv[Any] === GObjects.FileType_REGULAR
+@test gv[GObjects.FileType] === GObjects.FileType_REGULAR
+
+# values that have no name in Julia are preserved
+for x in (Int32(999), Int32(-1))
+    value = reinterpret(GObjects.FileType, x)
+    @test GObjects.gvalue(value)[Any] === value
+end
 
 flags = GObjects.BindingFlags_BIDIRECTIONAL | GObjects.BindingFlags_SYNC_CREATE
 gv = GObjects.gvalue(flags)
@@ -83,9 +91,11 @@ gv = GObjects.gvalue(flags)
 flags = reinterpret(GObjects.BindingFlags, 0x80000000)
 @test GObjects.gvalue(flags)[Any] === flags
 
-flagtypes = filter(T -> T <: GObjects.BitFlag, collect(keys(GObjects._leaf_g_types)))
-@test !isempty(flagtypes)
-@test all(T -> GObjects._flags_type(GObjects.g_type(T)) === T, flagtypes)
+for family in (GObjects.BitFlag, GObjects.CEnum.Cenum)
+    types = filter(T -> T <: family, collect(keys(GObjects._leaf_g_types)))
+    @test !isempty(types)
+    @test all(T -> GObjects._enum_type(GObjects.g_type(T)) === T, types)
+end
 
 a1 = GSimpleAction("a1")
 a2 = GSimpleAction("a2")

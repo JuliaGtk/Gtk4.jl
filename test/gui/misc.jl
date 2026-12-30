@@ -12,9 +12,22 @@ end
     @test w.visible == false
 
     # test Enum property set/get
-    @test w.halign == Gtk4.Align_FILL  # default value
+    @test w.halign === Gtk4.Align_FILL  # default value
     w.halign = Gtk4.Align_CENTER
-    @test w.halign == Gtk4.Align_CENTER
+    @test w.halign === Gtk4.Align_CENTER
+    @test get_gtk_property(w, :halign, Gtk4.Align) === Gtk4.Align_CENTER
+    @test w.halign == Integer(Gtk4.Align_CENTER)
+    @test Gtk4.Align(w.halign) === Gtk4.Align_CENTER
+
+    # test Enum signal argument
+    scale = GtkScale(:h, 0:10)
+    scroll = Ref{Any}(nothing)
+    signal_connect(scale, "change-value") do sc, scrolltype, value
+        scroll[] = scrolltype
+        true
+    end
+    @test signal_emit(scale, "change-value", Bool, Gtk4.ScrollType_JUMP, 1.0)
+    @test scroll[] === Gtk4.ScrollType_JUMP
 
     w2 = GtkWindow("Window 2")
     b=bind_property(w,:title,w2,:title,GLib.BindingFlags_SYNC_CREATE)

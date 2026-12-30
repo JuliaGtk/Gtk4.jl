@@ -49,7 +49,12 @@ function settype!(gv::Ref{GValue}, ::Type{T}) where T <: CEnum.Cenum
 end
 
 function setindex!(v::Base.Ref{GValue}, x, ::Type{T}) where T <: CEnum.Cenum
-    ccall((:g_value_set_enum, libgobject), Nothing, (Ptr{GValue}, Cint), v, x)
+    ccall((:g_value_set_enum, libgobject), Nothing, (Ptr{GValue}, Cint), v, Integer(x) % Cint)
+end
+
+# `reinterpret` because the base type of an enum can be either `Int32` or `UInt32`.
+function getindex(v::Base.Ref{GValue}, ::Type{T}) where T <: CEnum.Cenum
+    reinterpret(T, ccall((:g_value_get_enum, libgobject), Cint, (Ptr{GValue},), v))
 end
 
 function settype!(gv::Ref{GValue}, ::Type{T}) where T <: BitFlag
@@ -259,8 +264,8 @@ function getindex(gv::Base.Ref{GValue}, ::Type{Any})
             return getfn(gv)
         end
     end
-    if g_isa(gtyp, g_type_from_name(:GFlags))
-        typ = _flags_type(gtyp)
+    if g_isa(gtyp, g_type_from_name(:GEnum)) || g_isa(gtyp, g_type_from_name(:GFlags))
+        typ = _enum_type(gtyp)
         typ === nothing || return getindex(gv, typ)
     end
     # last pass: check for derived fundamental types (which have not been overridden by the user)
