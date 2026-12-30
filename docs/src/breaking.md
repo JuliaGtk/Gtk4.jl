@@ -60,3 +60,14 @@ However, an enum is not an `Integer`. Convert it using `Integer(widget.halign)` 
 As with flags, handlers connected with explicit argument types still receive integers.
 
 This change requires version 1.0 or later of the CEnum package.
+
+### Invalid signal names, property names, and indices throw errors
+
+These operations used to print a warning at most. They now throw an `ArgumentError`:
+
+  * connecting to or emitting a signal that the object does not have. `signal_connect` used to return 0.
+  * getting or setting a property that the object does not have, including through keyword arguments of constructors.
+  * setting a property that is read-only, that can only be set when the object is constructed, or that has a type `value` cannot be converted to.
+  * using `on_notify`, or connecting to "notify::property", with a property that the object does not have.
+
+Using an index that is out of range with a `GListStore`, `GListModel`, or `GList` now throws a `BoundsError`. Getting an element of a `GListStore` or `GListModel` used to return `nothing`, so replace code like `model[i] === nothing` with a comparison of `i` and `length(model)`.

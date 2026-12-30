@@ -83,7 +83,7 @@ propnames = propertynames(a)
 @test :handle in propnames
 
 GObjects.propertyinfo(a,:name)
-@test_throws ErrorException GObjects.propertyinfo(a,:serial_number)
+@test_throws ArgumentError GObjects.propertyinfo(a,:serial_number)
 
 # test keyword constructor
 
@@ -278,7 +278,7 @@ l = GListStore(:GSimpleAction)
 push!(l, a)
 @test length(l)==1
 @test l[1]==a
-@test l[2]==nothing
+@test_throws BoundsError l[2]
 
 push!(l, GObjects.G_.SimpleAction_new("do-something",nothing))
 
@@ -360,5 +360,76 @@ for op in (<, <=, isless)
     @test_throws ArgumentError op(GVariant(Int32(1)), GVariant(Int64(1)))
     @test_throws ArgumentError op(GVariant((1, 2)), GVariant((1, 3)))
 end
+
+end
+
+@testset "GListStore invalid indices" begin
+
+a = GSimpleAction("a")
+ls = GListStore(:GSimpleAction)
+@test_throws BoundsError ls[1]
+push!(ls, a)
+for i in (0, 2)
+    @test_throws BoundsError ls[i]
+    @test_throws BoundsError GListModel(ls)[i]
+    @test_throws BoundsError deleteat!(ls, i)
+end
+@test_throws BoundsError insert!(ls, 0, a)
+@test_throws BoundsError insert!(ls, 3, a)
+insert!(ls, 2, GSimpleAction("b"))
+@test [x.name for x in ls] == ["a", "b"]
+
+end
+
+@testset "invalid signals and properties" begin
+
+a = GSimpleAction("a")
+f(args...) = nothing
+
+for sig in ("nope", :nope, "activate::x", "notify::nope")
+    @test_throws ArgumentError signal_connect(f, a, sig)
+    @test_throws ArgumentError signal_connect(f, a, sig, Nothing, ())
+end
+@test_throws "GSimpleAction has no signal \"nope\"" signal_connect(f, a, "nope")
+@test_throws ArgumentError on_notify(f, a, :nope)
+@test_throws ArgumentError signal_emit(a, "nope", Nothing)
+
+# "_" can be used in place of "-" in the names of signals and properties
+b = GObjects.G_.SimpleAction_new_stateful("b", nothing, GVariant(true))
+count = Ref(0)
+increment(args...) = (count[] += 1; nothing)
+@test signal_connect(f, b, "change_state") != 0
+signal_connect(increment, b, "notify::state_type")
+on_notify(increment, b, :state_type)
+on_notify(increment, b, "state-type")
+ccall((:g_object_notify, GObjects.libgobject), Cvoid, (Ptr{GObject}, Cstring), b, "state-type")
+@test count[] == 3
+
+@test_throws "property \"nope\" of GSimpleAction does not exist" a.nope
+@test_throws ArgumentError get_gtk_property(a, :nope, String)
+@test_throws ArgumentError a.nope = 1
+@test_throws ArgumentError a.nope = nothing
+@test_throws ArgumentError GObjects.propertyinfo(a, :nope)
+@test_throws "is not writable" a.state_type = 1
+@test_throws "can only be set when the object is constructed" a.name = "z"
+@test_throws "cannot be set to a value of type String" a.enabled = "abc"
+@test a.enabled
+a.enabled = 0  # numbers can be converted
+@test !a.enabled
+
+end
+
+@testset "GErrorException message" begin
+
+e = try
+    GObjects.G_.get_double(GObjects.G_.KeyFile_new(), "group", "key")
+catch e
+    e
+end
+@test e isa GErrorException
+msg = sprint(showerror, e)
+@test occursin(e.message, msg)
+@test occursin("g-key-file-error-quark, code $(e.code)", msg)
+@test_throws "Cannot construct GObjectLeaf" GObjects.GObjectLeaf(Ptr{GObject}(C_NULL))
 
 end

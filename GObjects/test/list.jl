@@ -6,13 +6,34 @@ using GObjects, Test
 
 g = GList(Ptr{GKeyFile})
 
-@test_throws UndefRefError g[1]
+@test_throws BoundsError g[1]
 
 kf=GObjects.G_.KeyFile_new()
 push!(g,kf.handle)
 
 @test isa(g[1],Ptr{GKeyFile})
 @test g[1]!=C_NULL
+
+@testset "invalid indices" begin
+
+for list in (GList(Int), GSList(Int))
+    @test_throws ArgumentError pop!(list)
+    @test_throws ArgumentError popfirst!(list)
+    push!(list, 0)
+    push!(list, 7)
+    @test list == [0, 7]
+    for i in (-1, 0, 3)
+        @test_throws BoundsError list[i]
+        @test_throws BoundsError list[i] = 1
+        @test_throws BoundsError deleteat!(list, i)
+    end
+    @test_throws BoundsError insert!(list, 0, 1)
+    @test_throws BoundsError insert!(list, 4, 1)
+    insert!(list, 3, 8)
+    @test list == [0, 7, 8]
+end
+
+end
 
 @testset "string" begin
 

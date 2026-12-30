@@ -13,12 +13,23 @@ end
 
 push!(ls::GListStore, item) = (G_.append(ls, item); ls)
 pushfirst!(ls::GListStore, item) = (G_.insert(ls, 0, item); ls)
-insert!(ls::GListStore, i::Integer, item) = (G_.insert(ls, i-1, item); ls)
+function insert!(ls::GListStore, i::Integer, item)
+    1 <= i <= length(ls) + 1 || throw(BoundsError(ls, i))
+    G_.insert(ls, i-1, item)
+    ls
+end
 empty!(ls::GListStore) = (G_.remove_all(ls); ls)
-deleteat!(ls::GListStore, i::Integer) = (G_.remove(ls, i-1);ls)
+function deleteat!(ls::GListStore, i::Integer)
+    1 <= i <= length(ls) || throw(BoundsError(ls, i))
+    G_.remove(ls, i-1)
+    ls
+end
 
 length(ls::GListStore) = length(GListModel(ls))
-getindex(ls::GListStore, i::Integer) = getindex(GListModel(ls),i)
+function getindex(ls::GListStore, i::Integer)
+    1 <= i <= length(ls) || throw(BoundsError(ls, i))
+    G_.get_item(GListModel(ls), i - 1)
+end
 iterate(ls::GListStore, i=0) = (i==length(ls) ? nothing : (getindex(ls, i+1),i+1))
 eltype(::Type{GListStore}) = GObject
 Base.keys(lm::GListStore) = Base.OneTo(length(lm))
@@ -28,7 +39,10 @@ show(io::IO, ls::GListStore) = show(io, GListModel(ls), GListStore)
 
 ## GListModel interface
 length(lm::GListModel) = G_.get_n_items(lm)
-getindex(lm::GListModel, i::Integer) = G_.get_item(lm,i - 1)
+function getindex(lm::GListModel, i::Integer)
+    1 <= i <= length(lm) || throw(BoundsError(lm, i))
+    G_.get_item(lm, i - 1)
+end
 iterate(lm::GListModel, i=0) = (i==length(lm) ? nothing : (getindex(lm, i+1),i+1))
 eltype(::Type{GListModel}) = GObject
 Base.keys(lm::GListModel) = 1:length(lm)

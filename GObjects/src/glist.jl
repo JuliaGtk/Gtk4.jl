@@ -74,8 +74,14 @@ unsafe_convert(::Type{Ptr{L}}, list::GList) where {L <: _LList} = list.handle
 size(list::LList) = (length(list),)
 isempty(list::LList{L}) where {L<: _LList} = (unsafe_convert(Ptr{L}, list) == C_NULL)
 
-popfirst!(list::GList) = splice!(list, nth_first(list))
-pop!(list::GList) = splice!(list, nth_last(list))
+function popfirst!(list::GList)
+    isempty(list) && throw(ArgumentError("list must be non-empty"))
+    splice!(list, nth_first(list))
+end
+function pop!(list::GList)
+    isempty(list) && throw(ArgumentError("list must be non-empty"))
+    splice!(list, nth_last(list))
+end
 deleteat!(list::GList, i::Integer) = deleteat!(list, nth(list, i))
 
 function splice!(list::GList, item::Ptr)
@@ -100,17 +106,23 @@ nth_last(list::LList{L}) where {L <: _GSList} =
     check_undefref(ccall((:g_slist_last, libglib), Ptr{L}, (Ptr{L},), list))
 nth_last(list::LList{L}) where {L <: _GList} =
     check_undefref(ccall((:g_list_last, libglib), Ptr{L}, (Ptr{L},), list))
-nth(list::LList{L}, i::Integer) where {L <: _GSList} =
-    check_undefref(ccall((:g_slist_nth, libglib), Ptr{L}, (Ptr{L}, Cuint), list, i - 1))
-nth(list::LList{L}, i::Integer) where {L <: _GList} =
-    check_undefref(ccall((:g_list_nth, libglib), Ptr{L}, (Ptr{L}, Cuint), list, i - 1))
-function getindex(list::LList{_GSList{T}}, i::Integer) where T
-    p = check_undefref(ccall((:g_slist_nth_data, libglib), Ptr{T}, (Ptr{_GSList{T}}, Cuint), list, i - 1))
-    return deref_to(_GSList{T}, p)
+function nth(list::LList{L}, i::Integer) where {L <: _GSList}
+    i < 1 && throw(BoundsError(list, i))
+    p = ccall((:g_slist_nth, libglib), Ptr{L}, (Ptr{L}, Cuint), list, i - 1)
+    p == C_NULL && throw(BoundsError(list, i))
+    p
 end
-function getindex(list::LList{_GList{T}}, i::Integer) where T
-    p = check_undefref(ccall((:g_list_nth_data, libglib), Ptr{T}, (Ptr{_GList{T}}, Cuint), list, i - 1))
-    return deref_to(_GList{T}, p)
+function nth(list::LList{L}, i::Integer) where {L <: _GList}
+    i < 1 && throw(BoundsError(list, i))
+    p = ccall((:g_list_nth, libglib), Ptr{L}, (Ptr{L}, Cuint), list, i - 1)
+    p == C_NULL && throw(BoundsError(list, i))
+    p
+end
+function getindex(list::LList{L}, i::Integer) where {L <: _LList}
+    data = unsafe_load(nth(list, i)).data
+    # numbers are stored in the pointer itself, so a null pointer is the number zero
+    _listdatatype(L) <: Number || check_undefref(data)
+    return deref_to(L, data)
 end
 function get(list::LList{_GSList{T}}, i::Integer, default) where T
     p = ccall((:g_slist_nth_data, libglib), Ptr{T}, (Ptr{_GSList{T}}, Cuint), list, i - 1)
@@ -179,12 +191,14 @@ function reverse!(list::GList{L}) where L <: _GList
     return list
 end
 function insert!(list::GList{_GSList{T}}, i::Integer, item) where T
+    1 <= i <= length(list) + 1 || throw(BoundsError(list, i))
     list.handle = ccall((:g_slist_insert, libglib), Ptr{_GSList{T}},
         (Ptr{_GSList{T}}, Ptr{T}, Cint),
         list, ref_to(_GSList{T}, item), i - 1)
     return list
 end
 function insert!(list::GList{_GList{T}}, i::Integer, item) where T
+    1 <= i <= length(list) + 1 || throw(BoundsError(list, i))
     list.handle = ccall((:g_list_insert, libglib), Ptr{_GList{T}},
         (Ptr{_GList{T}}, Ptr{T}, Cint),
         list, ref_to(_GList{T}, item), i - 1)

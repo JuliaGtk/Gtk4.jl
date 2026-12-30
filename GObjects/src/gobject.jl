@@ -72,11 +72,8 @@ Prints information about a property of the GObject `w`, including a
 brief description, its type, its default value, and its current value.
 """
 function propertyinfo(@nospecialize(w::GObject), name::AbstractString)
+    find_property(w, String(name))
     p = ccall((:g_object_class_find_property, libgobject), Ptr{GParamSpec}, (Ptr{Nothing}, Ptr{UInt8}), G_OBJECT_GET_CLASS(w), name)
-    if p == C_NULL
-        error("No property with that name")
-        return
-    end
     param = unsafe_load(p)
     printstyled("Name: "; bold = true)
     println(name)

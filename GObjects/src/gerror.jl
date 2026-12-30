@@ -26,6 +26,13 @@ end
 
 GErrorException(err::GError) = GErrorException(err.domain, err.code, message(err))
 
+function Base.showerror(io::IO, e::GErrorException)
+    domain = ccall((:g_quark_to_string, libglib), Ptr{UInt8}, (UInt32,), e.domain)
+    print(io, "GErrorException: ", e.message, " (")
+    domain == C_NULL || print(io, bytestring(domain), ", ")
+    print(io, "code ", e.code, ")")
+end
+
 GError(e::GErrorException) = GError(e.domain, e.code, Base.unsafe_convert(Cstring,e.message))
 
 function check_err(err::Base.RefValue{Ptr{GError}})

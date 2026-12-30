@@ -235,7 +235,7 @@ mutable struct GObjectLeaf <: GObject
     handle::Ptr{GObject}
     function GObjectLeaf(handle::Ptr{GObject},owns=false)
         if handle == C_NULL
-            error("Cannot construct $gname with a NULL pointer")
+            error("Cannot construct GObjectLeaf with a NULL pointer")
         end
         gobject_maybe_sink(handle, owns)
         return gobject_ref(new(handle))

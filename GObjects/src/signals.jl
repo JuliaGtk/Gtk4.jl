@@ -5,7 +5,8 @@
 Connects `callback` to `signal_name` on `widget`, so that `callback` is invoked
 whenever `widget` emits that signal. Returns a handler ID (a `Culong`) that can be
 passed to [`signal_handler_disconnect`](@ref), [`signal_handler_block`](@ref), or
-[`signal_handler_unblock`](@ref).
+[`signal_handler_unblock`](@ref). Throws an `ArgumentError` if `widget` has no signal with
+that name.
 
 The three-argument form is the common one, typically used with `do`-block syntax:
 ```julia
@@ -40,18 +41,41 @@ signal_connect(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
         ::Type{RT}, param_types::Tuple; after::Bool = false, user_data = w) where RT =
     signal_connect(cb, w, sig, RT, param_types, after, user_data)
 
+# Throws an error unless `w` has the signal `sig`, which can include a detail, as in
+# "notify::title". Returns the name to use when connecting to it. GLib accepts "_" in place of
+# "-" in the names of signals and properties, but not in the detail of a "notify" signal: a
+# handler connected to "notify::margin_top" would never be called.
+Base.@nospecializeinfer function check_signal_name(@nospecialize(w::GObject), sig::String)
+    gtype = G_OBJECT_CLASS_TYPE(w)
+    valid = ccall((:g_signal_parse_name, libgobject), Cint,
+        (Ptr{UInt8}, GType, Ptr{Cuint}, Ptr{UInt32}, Cint), sig, gtype, Ref{Cuint}(), Ref{UInt32}(), false) != 0
+    valid || throw(ArgumentError("$(g_type_name(gtype)) has no signal \"$sig\""))
+    prefix = "notify::"
+    startswith(sig, prefix) || return sig
+    param = find_property(w, String(chopprefix(sig, prefix)))
+    prefix * bytestring(param.name)
+end
+
+# GLib returns 0 when connecting fails, for example because the signal does not support details.
+function check_handler_id(id::Culong, sig)
+    id == 0 && throw(ArgumentError("could not connect to signal \"$sig\""))
+    id
+end
+
 function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
         ::Type{RT}, param_types::Tuple, after::Bool = false, user_data::CT = w) where {CT, RT}
+    name = check_signal_name(w, String(sig))
     callback = cfunction_(cb, RT, tuple(Ptr{GObject}, param_types..., Ref{CT}))
     ref, deref = gc_ref_closure(user_data)
-    return ccall((:g_signal_connect_data, libgobject), Culong,
+    id = ccall((:g_signal_connect_data, libgobject), Culong,
                  (Ptr{GObject}, Ptr{UInt8}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}, GEnum),
                  w,
-                 bytestring(sig),
+                 name,
                  callback,
                  ref,
                  deref,
                  after ? ConnectFlags_AFTER : 0)
+    return check_handler_id(id, sig)
 end
 
 function signal_connect(@nospecialize(cb::Function), @nospecialize(w::GObject), sig::AbstractStringLike, after::Bool)
@@ -89,9 +113,11 @@ end
 
 function _signal_connect(@nospecialize(cb::Function), @nospecialize(w::GObject), sig::AbstractStringLike, after::Bool, gtk_call_conv::Bool, param_types, user_data)
     @assert sizeof_gclosure > 0
+    name = check_signal_name(w, String(sig))
     closure = create_closure(cb, w)
-    return ccall((:g_signal_connect_closure, libgobject), Culong,
-        (Ptr{GObject}, Ptr{UInt8}, Ptr{Nothing}, Cint), w, bytestring(sig), closure.handle, after)
+    id = ccall((:g_signal_connect_closure, libgobject), Culong,
+        (Ptr{GObject}, Ptr{UInt8}, Ptr{Nothing}, Cint), w, name, closure.handle, after)
+    return check_handler_id(id, sig)
 end
 function GClosureMarshal(closuref::Ptr{Nothing}, return_value::Ptr{GValue}, n_param_values::Cuint,
                          param_values::Ptr{GValue}, invocation_hint::Ptr{Nothing}, marshal_data::Ptr{Nothing})
@@ -235,6 +261,7 @@ function signal_emit(w::GObject, sig::AbstractStringLike, ::Type{RT}, args...) w
         detail = UInt32(0)
     end
     signal_id = ccall((:g_signal_lookup, libgobject), Cuint, (Ptr{UInt8}, Csize_t), sig, G_OBJECT_CLASS_TYPE(w))
+    signal_id == 0 && throw(ArgumentError("$(g_type_name(G_OBJECT_CLASS_TYPE(w))) has no signal \"$sig\""))
     return_value = RT === Nothing ? C_NULL : gvalue(RT)
     gvals = gvalues(w, args...)
     GC.@preserve gvals return_value ccall((:g_signal_emitv, libgobject), Nothing, (Ptr{GValue}, Cuint, UInt32, Ptr{GValue}), gvals, signal_id, detail, return_value)
@@ -496,6 +523,7 @@ end
 Connect a callback `f` to the object's "notify::property" signal that will be
 called whenever the property changes. The callback signature should be
 `f(::Ptr, param::Ptr{GParamSpec}, user_data)` and the function should return `nothing`.
+Throws an `ArgumentError` if the object has no property with that name.
 """
 function on_notify(f, object::GObject, property::AbstractString, user_data = object, after = false)
     signal_connect_generic(f, object, "notify::$property", Nothing, (Ptr{GParamSpec},), after, user_data)

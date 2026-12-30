@@ -291,15 +291,35 @@ function owned_value(x::GVariant)
     end
 end
 
+# Returns the `GParamSpec` of the property `name`, which can be spelled with "-" or "_".
+Base.@nospecializeinfer function find_property(@nospecialize(w::GObject), name::String)
+    p = ccall((:g_object_class_find_property, libgobject), Ptr{GParamSpec},
+        (Ptr{Nothing}, Ptr{UInt8}), G_OBJECT_GET_CLASS(w), name)
+    p == C_NULL && property_error(w, name, "does not exist")
+    unsafe_load(p)
+end
+
+@noinline function property_error(@nospecialize(w::GObject), name, problem)
+    throw(ArgumentError("property \"$name\" of $(g_type_name(G_OBJECT_CLASS_TYPE(w))) $problem"))
+end
+
+Base.@nospecializeinfer function check_readable(@nospecialize(w::GObject), name::String)
+    param = find_property(w, name)
+    ParamFlags_READABLE in ParamFlags(param.flags) || property_error(w, name, "is not readable")
+    nothing
+end
+
 """
     get_gtk_property(w::GObject, name::AbstractString, ::Type{T})
 
-Get a GObject property's value as type `T`.
+Get a GObject property's value as type `T`. Throws an `ArgumentError` if there is no readable
+property with that name.
 """
 get_gtk_property(w::GObject, name::AbstractString, ::Type{T}) where T = get_gtk_property(w, String(name)::String, T)
 get_gtk_property(w::GObject, name::Symbol, ::Type{T}) where T = get_gtk_property(w, String(name), T)
 # `w` is only passed to `ccall`, so these methods need not be compiled for each GObject leaf type.
 Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), name::String, ::Type{T}) where T
+    check_readable(w, name)
     v = gvalue(T)
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
@@ -319,11 +339,14 @@ Get a GObject property's value. The type of the returned value depends on the pr
 
 GObject properties are mapped onto Julia instance properties, so this function is equivalent to the syntax `w.name`.
 
+Throws an `ArgumentError` if there is no readable property with that name.
+
 See also [`set_gtk_property!`](@ref).
 """
 get_gtk_property(w::GObject, name::AbstractString) = get_gtk_property(w, String(name)::String)
 get_gtk_property(w::GObject, name::Symbol) = get_gtk_property(w, String(name))
 Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), name::String)
+    check_readable(w, name)
     v = Ref(GValue())
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
@@ -350,19 +373,25 @@ Set a GObject property `name` (which can be a string or symbol) to `value`. The 
 
 GObject properties are mapped onto Julia instance properties, so note that this function is equivalent to the more convenient syntax `w.name = value`.
 
+Throws an `ArgumentError` if there is no property with that name, if it cannot be set, or if `value` cannot be converted.
+
 See also [`get_gtk_property`](@ref).
 """
 set_gtk_property!(w::GObject, name::AbstractString, value) = set_gtk_property!(w::GObject, String(name)::String, value)
 set_gtk_property!(w::GObject, name::Symbol, value) = set_gtk_property!(w::GObject, String(name), value)
 function set_gtk_property!(@nospecialize(w::GObject), name::String, value)
+    param = find_property(w, name)
+    flags = ParamFlags(param.flags)
+    ParamFlags_WRITABLE in flags || property_error(w, name, "is not writable")
+    ParamFlags_CONSTRUCT_ONLY in flags && property_error(w, name, "can only be set when the object is constructed")
     if value!==nothing
         gv=gvalue(value)
+        transformable = ccall((:g_value_type_transformable, libgobject), Cint,
+            (GType, GType), gv[].g_type, param.value_type) != 0
+        transformable || property_error(w, name, "has type $(g_type_name(param.value_type)) and cannot be set to a value of type $(typeof(value))")
     else
-        # need to get the type
         gv = Ref(GValue())
-        ccall((:g_object_get_property, libgobject), Nothing,
-            (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, gv)
-        ccall((:g_value_reset, libgobject), Nothing, (Ptr{GValue},), gv)
+        ccall((:g_value_init, libgobject), Nothing, (Ptr{GValue}, Csize_t), gv, param.value_type)
     end
     ccall((:g_object_set_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, gv)

@@ -69,7 +69,7 @@ Arguments and their meaning are described along with their corresponding signals
 **You should omit the final `user_data` argument described in the GTK documentation**;
 keep in mind that you can always address other variables from inside your function block, or define the callback in terms of an anonymous function:
 ```julia
-id = signal_connect((widget, event) -> cb_buttonpressed(widget, event, guistate, drawfunction, ...), b, "button-press-event")
+id = signal_connect(widget -> cb_clicked(widget, guistate, drawfunction, ...), b, "clicked")
 ```
 
 ## Property notifications
@@ -236,18 +236,15 @@ signal_connect(button_cb, button, "clicked", Nothing, (); user_data=(label, coun
 
 You should note that the value of `counter[]` matches the display in the GUI.
 
-### Specifying the event type
+### Specifying the argument types
 
-If your callback function takes an `event` argument, it is important
-to declare its type correctly. An easy way to do that is to first
-write a callback using the "simple" interface, e.g.,
+If the signal has arguments of its own, it is important to declare their types correctly. You can look
+them up using `signal_argument_types`:
 
 ```julia
-    signal_connect(win, "delete-event") do widget, event
-        @show typeof(event)
-        @show event
-    end
+julia> Gtk4.GLib.signal_argument_types(GtkEventControllerKey, :key_pressed)
+(UInt32, UInt32, UInt32)
 ```
 
-and then use the reported type in `parameter_type_tuple`.
+Use the result as `parameter_type_tuple`. Similarly, `signal_return_type` gives the return type.
 
