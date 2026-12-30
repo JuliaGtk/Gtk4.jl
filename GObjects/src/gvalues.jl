@@ -268,6 +268,8 @@ function getindex(gv::Base.Ref{GValue}, ::Type{Any})
         typ = _enum_type(gtyp)
         typ === nothing || return getindex(gv, typ)
     end
+    # A value whose type is an interface holds a GObject.
+    g_isa(gtyp, g_type_from_name(:GInterface)) && return getindex(gv, GObject)
     # last pass: check for derived fundamental types (which have not been overridden by the user)
     for (i, id) in enumerate(fundamental_ids)
         if g_isa(gtyp, id)

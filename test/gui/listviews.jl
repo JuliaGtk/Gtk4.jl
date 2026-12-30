@@ -26,6 +26,17 @@ push!(slist, "Mango")
 l = [s for s in model]
 @test length(l) == 4
 
+# properties whose type is an interface
+dd = GtkDropDown()
+@test dd.model === nothing
+@test get_gtk_property(dd, :model, GListModel) === nothing
+dd.model = slist
+@test dd.model === slist
+@test get_gtk_property(dd, :model, GListModel) isa GListModel
+@test get_gtk_property(dd, :model, GListModel) == slist
+@test GtkSingleSelection(GListModel(slist)).model === slist
+GLib.propertyinfo(dd, :model)
+
 # test GtkStringObject by indexing using GListModel's methods
 so1 = GListModel(slist)[1]
 @test string(so1) == "Apple"

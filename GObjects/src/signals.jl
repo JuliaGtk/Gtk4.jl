@@ -22,7 +22,8 @@ The five-argument form calls `callback` directly with the C argument types liste
 `argument_types` and return type `return_type`, bypassing `GValue` conversion. This
 takes more care to set up but performs better, and it supports signals and argument
 types that the conversion machinery does not. `callback` is called with a pointer to
-`object`, the signal's own parameters, and `user_data`.
+`object`, the signal's own parameters, and `user_data`. If `user_data` is an interface
+wrapper, such as `GAction(object)`, `callback` gets the object it wraps instead.
 
 In both forms `after` can also be given as the next positional argument, followed in
 the five-argument form by `user_data`.
@@ -64,6 +65,10 @@ end
 
 function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
         ::Type{RT}, param_types::Tuple, after::Bool = false, user_data::CT = w) where {CT, RT}
+    # Unlike the object it wraps, an interface wrapper is immutable, so GLib can't refer to it.
+    if user_data isa GInterface
+        return signal_connect_generic(cb, w, sig, RT, param_types, after, wrapped_object(user_data))
+    end
     name = check_signal_name(w, String(sig))
     callback = cfunction_(cb, RT, tuple(Ptr{GObject}, param_types..., Ref{CT}))
     ref, deref = gc_ref_closure(user_data)

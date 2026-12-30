@@ -318,6 +318,10 @@ function convert_(::Type{T}, ptr::Ptr{T}, owns=false) where T <: GObject
     ret
 end
 
+# The object is wrapped using its own type, and then the interface wrapper refers to that object.
+convert_(::Type{T}, ptr::Ptr{T}, owns=false) where T <: GInterface =
+    T(convert(GObject, convert(Ptr{GObject}, ptr), owns))
+
 """
     find_leaf_type(hnd::Ptr{T}) where T <: GObject
 

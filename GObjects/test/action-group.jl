@@ -295,6 +295,24 @@ end
     @test length(Set{GObject}([a, ia, b])) == 2
 end
 
+@testset "signal_connect with an interface" begin
+    a = GSimpleAction("a")
+    received = Ref{Any}(nothing)
+    count = Ref(0)
+    on_enabled(::Ptr, ::Ptr, user_data) = (received[] = user_data; count[] += 1; nothing)
+    id = signal_connect(on_enabled, GAction(a), "notify::enabled", Nothing, (Ptr{GParamSpec},))
+    a.enabled = false
+    @test received[] === a
+    signal_handler_disconnect(a, id)
+    a.enabled = true
+    @test count[] == 1
+
+    b = GSimpleAction("b")
+    signal_connect(on_enabled, a, "notify::enabled", Nothing, (Ptr{GParamSpec},); user_data = GAction(b))
+    a.enabled = false
+    @test received[] === b
+end
+
 @testset "GListStore" begin
 
 a=GObjects.G_.SimpleAction_new("do-something",nothing)
