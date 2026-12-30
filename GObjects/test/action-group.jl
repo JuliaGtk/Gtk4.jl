@@ -5,6 +5,17 @@ function can_use_closure_cfunction()
     return !(Sys.ARCH === :aarch64 || Sys.ARCH === :armv7l || Sys.ARCH === :armv6l)
 end
 
+module SignalTypesTestModule
+import GObjects: GObject, register_signal_types!
+struct LocalType end
+abstract type TestObject <: GObject end
+abstract type TestSubObject <: TestObject end
+register_signal_types!(TestObject, Dict{Symbol,Tuple{Any,Any}}(
+    :test => (:LocalType, Any[:(Ptr{LocalType}), :(Ptr{GParamSpec}), :Int32]),
+    :empty => (:Nothing, Any[]),
+    :bad => (:NoSuchType, Any[])))
+end
+
 @testset "signal basics" begin
 
 @test signal_return_type(GObject, :notify) == Nothing
@@ -16,6 +27,15 @@ signames = signalnames(GSimpleAction)
 @test :change_state in signames
 
 @test signal_return_type(GSimpleAction, :notify) == Nothing
+
+# types can be named as in the module that defines the object, or as in GObjects
+@test signal_return_type(SignalTypesTestModule.TestObject, :test) == SignalTypesTestModule.LocalType
+@test signal_argument_types(SignalTypesTestModule.TestObject, :test) ==
+    (Ptr{SignalTypesTestModule.LocalType}, Ptr{GParamSpec}, Int32)
+@test signal_argument_types(SignalTypesTestModule.TestObject, :empty) == ()
+@test signal_argument_types(SignalTypesTestModule.TestSubObject, :test) ==
+    signal_argument_types(SignalTypesTestModule.TestObject, :test)
+@test_throws UndefVarError signal_return_type(SignalTypesTestModule.TestObject, :bad)
 @test signal_argument_types(GSimpleAction, :notify) == (Ptr{GParamSpec},)
 
 end

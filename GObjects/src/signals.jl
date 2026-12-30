@@ -585,6 +585,18 @@ function signalnames(::Type{T}) where T<:GObject
     T === GObject ? own : vcat(own, signalnames(supertype(T)))
 end
 
+# Evaluates a type expression registered for the signals of `T`. The expression can use names
+# from the module that defines `T`. It can also use names from GObjects that the module has
+# not imported.
+function _eval_signal_type(T, ex)
+    try
+        Core.eval(parentmodule(T), ex)
+    catch e
+        e isa UndefVarError || rethrow()
+        Core.eval(GObjects, ex)
+    end
+end
+
 """
     signal_return_type(::Type{T}, name::Symbol) where T <: GObject
 
@@ -593,7 +605,7 @@ Gets the return type for the callback for the signal `name` of a `GObject` type
 """
 function signal_return_type(::Type{T}, name::Symbol) where T<:GObject
     entry = _find_signal_type_entry(T, name)
-    entry !== nothing && return eval(entry[1])
+    entry !== nothing && return _eval_signal_type(T, entry[1])
     T === GObject && throw(KeyError(name))
     signal_return_type(supertype(T), name)
 end
@@ -606,7 +618,7 @@ Gets the argument types for the callback for the signal `name` of a `GObject` ty
 """
 function signal_argument_types(::Type{T}, name::Symbol) where T<:GObject
     entry = _find_signal_type_entry(T, name)
-    entry !== nothing && return Tuple(eval.(entry[2]))
+    entry !== nothing && return Tuple(_eval_signal_type(T, ex) for ex in entry[2])
     T === GObject && throw(KeyError(name))
     signal_argument_types(supertype(T), name)
 end

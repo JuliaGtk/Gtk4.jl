@@ -39,6 +39,14 @@ enumtypes = [T for d in GLib._g_type_providers for T in keys(d) if T <: Union{GL
 @test Gtk4.Pango.Cairo.LineCap in enumtypes
 @test all(T -> GLib._enum_type(GLib.g_type(T)) === T, enumtypes)
 
+# signal types defined in Gtk4 can be looked up
+@test GLib.signal_argument_types(GtkGesture, :begin) == (Gtk4.GdkEventSequence,)
+@test GLib.signal_return_type(GtkEventControllerKey, :key_pressed) == Cint
+@test all(Gtk4._signal_types) do (T, signals)
+    all(name -> GLib.signal_return_type(T, name) isa Type &&
+                all(t -> t isa Type, GLib.signal_argument_types(T, name)), keys(signals))
+end
+
 delete!(c, gk)
 t = Gtk4.find_controller(c,GtkEventControllerKey)
 @test t===nothing
