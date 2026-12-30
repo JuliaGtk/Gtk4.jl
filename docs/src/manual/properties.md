@@ -14,7 +14,7 @@ julia> title = win.title
 "New title"
 ```
 
-We can also use `set_gtk_property!` and `get_gtk_property!` to set or get GObject properties:
+We can also use `set_gtk_property!` and `get_gtk_property` to set or get GObject properties:
 ```julia
 julia> set_gtk_property!(win, :title, "New title")
 julia> get_gtk_property(win, :title)

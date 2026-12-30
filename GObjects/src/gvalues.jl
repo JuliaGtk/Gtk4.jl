@@ -310,15 +310,15 @@ Base.@nospecializeinfer function check_readable(@nospecialize(w::GObject), name:
 end
 
 """
-    get_gtk_property(w::GObject, name::AbstractString, ::Type{T})
+    get_gobject_property(w::GObject, name::AbstractString, ::Type{T})
 
 Get a GObject property's value as type `T`. Throws an `ArgumentError` if there is no readable
 property with that name.
 """
-get_gtk_property(w::GObject, name::AbstractString, ::Type{T}) where T = get_gtk_property(w, String(name)::String, T)
-get_gtk_property(w::GObject, name::Symbol, ::Type{T}) where T = get_gtk_property(w, String(name), T)
+get_gobject_property(w::GObject, name::AbstractString, ::Type{T}) where T = get_gobject_property(w, String(name)::String, T)
+get_gobject_property(w::GObject, name::Symbol, ::Type{T}) where T = get_gobject_property(w, String(name), T)
 # `w` is only passed to `ccall`, so these methods need not be compiled for each GObject leaf type.
-Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), name::String, ::Type{T}) where T
+Base.@nospecializeinfer function get_gobject_property(@nospecialize(w::GObject), name::String, ::Type{T}) where T
     check_readable(w, name)
     v = gvalue(T)
     ccall((:g_object_get_property, libgobject), Nothing,
@@ -333,7 +333,7 @@ Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), nam
 end
 
 """
-    get_gtk_property(w::GObject, name::AbstractString)
+    get_gobject_property(w::GObject, name::AbstractString)
 
 Get a GObject property's value. The type of the returned value depends on the property, so this function's output is type unstable.
 
@@ -341,11 +341,11 @@ GObject properties are mapped onto Julia instance properties, so this function i
 
 Throws an `ArgumentError` if there is no readable property with that name.
 
-See also [`set_gtk_property!`](@ref).
+See also [`set_gobject_property!`](@ref).
 """
-get_gtk_property(w::GObject, name::AbstractString) = get_gtk_property(w, String(name)::String)
-get_gtk_property(w::GObject, name::Symbol) = get_gtk_property(w, String(name))
-Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), name::String)
+get_gobject_property(w::GObject, name::AbstractString) = get_gobject_property(w, String(name)::String)
+get_gobject_property(w::GObject, name::Symbol) = get_gobject_property(w, String(name))
+Base.@nospecializeinfer function get_gobject_property(@nospecialize(w::GObject), name::String)
     check_readable(w, name)
     v = Ref(GValue())
     ccall((:g_object_get_property, libgobject), Nothing,
@@ -360,14 +360,14 @@ Base.@nospecializeinfer function get_gtk_property(@nospecialize(w::GObject), nam
 end
 
 """
-    set_gtk_property!(w::GObject, name, ::Type{T}, value)
+    set_gobject_property!(w::GObject, name, ::Type{T}, value)
 
 Set a GObject property `name` (which can be a string or symbol) to `value` converted to type `T`.
 """
-set_gtk_property!(w::GObject, name, ::Type{T}, value) where T = set_gtk_property!(w, name, convert(T, value))
+set_gobject_property!(w::GObject, name, ::Type{T}, value) where T = set_gobject_property!(w, name, convert(T, value))
 
 """
-    set_gtk_property!(w::GObject, name, value)
+    set_gobject_property!(w::GObject, name, value)
 
 Set a GObject property `name` (which can be a string or symbol) to `value`. The type of `value` will be converted to match the property type, if possible.
 
@@ -375,11 +375,11 @@ GObject properties are mapped onto Julia instance properties, so note that this 
 
 Throws an `ArgumentError` if there is no property with that name, if it cannot be set, or if `value` cannot be converted.
 
-See also [`get_gtk_property`](@ref).
+See also [`get_gobject_property`](@ref).
 """
-set_gtk_property!(w::GObject, name::AbstractString, value) = set_gtk_property!(w::GObject, String(name)::String, value)
-set_gtk_property!(w::GObject, name::Symbol, value) = set_gtk_property!(w::GObject, String(name), value)
-function set_gtk_property!(@nospecialize(w::GObject), name::String, value)
+set_gobject_property!(w::GObject, name::AbstractString, value) = set_gobject_property!(w::GObject, String(name)::String, value)
+set_gobject_property!(w::GObject, name::Symbol, value) = set_gobject_property!(w::GObject, String(name), value)
+function set_gobject_property!(@nospecialize(w::GObject), name::String, value)
     param = find_property(w, name)
     flags = ParamFlags(param.flags)
     ParamFlags_WRITABLE in flags || property_error(w, name, "is not writable")
@@ -400,11 +400,11 @@ function set_gtk_property!(@nospecialize(w::GObject), name::String, value)
 end
 
 """
-    gtk_propertynames(w::GObject)
+    gobject_property_names(w::GObject)
 
 Get a list of property names for the GObject `w`.
 """
-function gtk_propertynames(@nospecialize(w::GObject))
+function gobject_property_names(@nospecialize(w::GObject))
     n = Ref{Cuint}()
     props = ccall((:g_object_class_list_properties, libgobject), Ptr{Ptr{GParamSpec}},
         (Ptr{Nothing}, Ptr{Cuint}), G_OBJECT_GET_CLASS(w), n)
@@ -417,14 +417,14 @@ function gtk_propertynames(@nospecialize(w::GObject))
     names
 end
 
-propertynames(w::GObject) = (gtk_propertynames(w)...,fieldnames(typeof(w))...)
+propertynames(w::GObject) = (gobject_property_names(w)...,fieldnames(typeof(w))...)
 
 function getproperty(w::GObject, name::Symbol)
     in(name, fieldnames(typeof(w))) && return getfield(w, name)
-    get_gtk_property(w,name)
+    get_gobject_property(w,name)
 end
 
 function setproperty!(w::GObject, name::Symbol, val)
     in(name, fieldnames(typeof(w))) && return setfield!(w, name, val)
-    set_gtk_property!(w,name,val)
+    set_gobject_property!(w,name,val)
 end

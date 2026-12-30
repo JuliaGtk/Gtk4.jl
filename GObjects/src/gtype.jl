@@ -278,10 +278,10 @@ cconvert(::Type{Ptr{GObject}}, @nospecialize(x::GObject)) = x
 
 # All GObjects are expected to have a 'handle' field
 # of type Ptr{GObject} corresponding to the GLib object
-# or to override this method (e.g. GtkNullContainer, AbstractString)
+# or to override this method (e.g. AbstractString)
 unsafe_convert(::Type{Ptr{GObject}}, w::GObject) = getfield(w, :handle)
 
-# This method should be used by gtk methods returning widgets of unknown type and/or that
+# This method should be used by methods returning objects of unknown type and/or that
 # might have been wrapped by julia before, instead of a direct call to the constructor.
 # The argument `owns` should be set to true when the method that produced the Ptr{GObject}
 # transfers ownership to the callee.
@@ -311,9 +311,9 @@ end
     find_leaf_type(hnd::Ptr{T}) where T <: GObject
 
 For a pointer to a `GObject`, look up its type in the `GType` system and return
-the Julia leaf type that best matches it. For types supported by Gtk4, for
-example `GtkWindow`, this will be the leaf type `GtkWindowLeaf`. Some types
-defined in GTK4 and other libraries are not exported. In this case, the nearest
+the Julia leaf type that best matches it. For example, for a `GSimpleAction`
+this will be the leaf type `GSimpleActionLeaf`. Some types defined in the C
+libraries have no Julia counterpart. In this case, the nearest
 parent type supported by the Julia package will be returned. For example,
 objects in GIO that implement the GFile interface are returned as
 `GObjectLeaf`.

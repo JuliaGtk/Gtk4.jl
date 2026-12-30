@@ -34,8 +34,7 @@ export on_notify, signalnames, signal_return_type, signal_argument_types
 export signal_connect, signal_emit, signal_handler_disconnect
 export signal_handler_block, signal_handler_unblock
 export add_action, add_stateful_action
-export get_gtk_property, set_gtk_property!, gtk_propertynames, bind_property, unbind_property
-export setproperties!
+export bind_property, unbind_property, setproperties!
 
 # The `public` keyword is a syntax error in Julia 1.10.
 if VERSION >= v"1.11"
@@ -50,7 +49,8 @@ if VERSION >= v"1.11"
         :register_signal_types!, :register_signal_provider!,
         :gtkdoc_const_url, :gtkdoc_enum_url, :gtkdoc_flags_url, :gtkdoc_method_url,
         :gtkdoc_func_url, :gtkdoc_struc_url,
-        :g_type, :find_leaf_type, :propertyinfo, :waitforsignal, :signal_handler_is_connected,
+        :get_gobject_property, :set_gobject_property!, :gobject_property_names, :propertyinfo,
+        :g_type, :find_leaf_type, :waitforsignal, :signal_handler_is_connected,
         :activate, :set_state, :cancel_after_delay,
         :start_main_loop, :stop_main_loop, :pause_main_loop, :is_loop_running,
         :get_uv_loop_integration, :set_uv_loop_integration, :is_uv_loop_integration_enabled,

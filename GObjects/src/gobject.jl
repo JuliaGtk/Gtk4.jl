@@ -2,11 +2,11 @@
     setproperties!(obj::GObject; kwargs...)
 
 Set many `GObject` properties at once using keyword arguments. For example
-for a `GtkWindow`, `setproperties!(win; title="New title", visible=true)`.
+for a `GSimpleAction`, `setproperties!(action; enabled=false, state=GVariant(true))`.
 """
 function setproperties!(@nospecialize(obj::GObject); kwargs...)
     for (kw, val) = kwargs
-        set_gtk_property!(obj, kw, val)
+        set_gobject_property!(obj, kw, val)
     end
 end
 
@@ -133,7 +133,7 @@ binding using `unbind_property`.
 
 See also [`unbind_property`](@ref).
 
-Related GTK function: [`g_object_bind_property`](https://docs.gtk.org/gobject/method.Object.bind_property.html)
+Related GObject function: [`g_object_bind_property`](https://docs.gtk.org/gobject/method.Object.bind_property.html)
 """
 bind_property(source::GObject, source_property, target::GObject, target_property, flags = BindingFlags_DEFAULT) =
     G_.bind_property(source, source_property, target, target_property, flags)
@@ -145,7 +145,7 @@ Releases a binding created by `bind_property`.
 
 See also [`bind_property`](@ref).
 
-Related GTK function: [`g_binding_unbind`](https://docs.gtk.org/gobject/method.Binding.unbind.html)
+Related GObject function: [`g_binding_unbind`](https://docs.gtk.org/gobject/method.Binding.unbind.html)
 """
 unbind_property(b::GBinding) = G_.unbind(b)
 

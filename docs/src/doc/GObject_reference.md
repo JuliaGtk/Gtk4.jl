@@ -8,8 +8,8 @@ of which can include properties and signals.
 Properties of `GObject` are mapped onto Julia properties.
 
 ```@docs
-Gtk4.GLib.set_gtk_property!
-Gtk4.GLib.get_gtk_property
+Gtk4.GLib.set_gobject_property!
+Gtk4.GLib.get_gobject_property
 Gtk4.GLib.bind_property
 Gtk4.GLib.unbind_property
 Gtk4.GLib.setproperties!
@@ -20,7 +20,15 @@ information about `GObject`s and their properties and signals.
 
 ```@docs
 Gtk4.GLib.propertyinfo
-Gtk4.GLib.gtk_propertynames
+Gtk4.GLib.gobject_property_names
+```
+
+Gtk4 also exports these functions under the names used by Gtk.jl.
+
+```@docs
+Gtk4.set_gtk_property!
+Gtk4.get_gtk_property
+Gtk4.gtk_propertynames
 ```
 
 ## Signals

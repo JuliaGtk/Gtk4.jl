@@ -103,10 +103,33 @@ end
 
 end
 
-import GObjects: set_gtk_property!, get_gtk_property, activate,
+import GObjects: activate,
               signal_handler_is_connected, signalnames,
               GListModel, start_main_loop, stop_main_loop,
               _GObjectClass, g_type_from_name
+
+"""
+    get_gtk_property(w::GObject, name)
+    get_gtk_property(w::GObject, name, ::Type{T})
+
+Another name for [`GLib.get_gobject_property`](@ref), for compatibility with Gtk.jl.
+"""
+const get_gtk_property = GLib.get_gobject_property
+
+"""
+    set_gtk_property!(w::GObject, name, value)
+    set_gtk_property!(w::GObject, name, ::Type{T}, value)
+
+Another name for [`GLib.set_gobject_property!`](@ref), for compatibility with Gtk.jl.
+"""
+const set_gtk_property! = GLib.set_gobject_property!
+
+"""
+    gtk_propertynames(w::GObject)
+
+Another name for [`GLib.gobject_property_names`](@ref), for compatibility with Gtk.jl.
+"""
+const gtk_propertynames = GLib.gobject_property_names
 
 # define accessor methods in Gtk4
 

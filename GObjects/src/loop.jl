@@ -1,7 +1,7 @@
 """
     g_timeout_add(f, interval, priority=PRIORITY_DEFAULT)
 
-Add a function `f` that will be called every `interval` milliseconds by the GTK
+Add a function `f` that will be called every `interval` milliseconds by the GLib
 main loop. If the function returns `true`, it will be called again after
 another `interval` milliseconds. If it returns `false` it will not be called
 again. The optional `priority` argument, which is an integer, sets the priority
@@ -11,7 +11,7 @@ priority value to decide what sources to handle next.
 This function returns an event source ID that can be used with `g_source_remove`
 to stop the timeout externally.
 
-Related GTK function: [`g_timeout_add`()]($(gtkdoc_func_url("glib","timeout_add")))
+Related GLib function: [`g_timeout_add`()]($(gtkdoc_func_url("glib","timeout_add")))
 """
 function g_timeout_add(cb::Function, interval::Integer, priority=PRIORITY_DEFAULT)
     #is_loop_running() || @warn("g_timeout_add needs GLib main loop to be running.")
@@ -26,14 +26,14 @@ end
     g_idle_add(f, priority=PRIORITY_DEFAULT_IDLE)
 
 Add a Julia function `f` that will be called when there are no higher priority
-GTK events to be processed. This function can be used from any thread. The
+events to be processed. This function can be used from any thread. The
 optional `priority` argument, which is an integer, sets the priority of the
 event source (smaller is higher priority). The GLib main loop uses this priority
 value to decide what sources to handle next.
 
 See also [`@idle_add`](@ref).
 
-Related GTK function: [`g_idle_add_full`()]($(gtkdoc_func_url("glib","idle_add_full")))
+Related GLib function: [`g_idle_add_full`()]($(gtkdoc_func_url("glib","idle_add_full")))
 """
 function g_idle_add(cb::Function, priority=PRIORITY_DEFAULT_IDLE)
     #is_loop_running() || @warn("g_idle_add needs GLib main loop to be running.")
@@ -48,12 +48,12 @@ end
     @idle_add(ex)
 
 Create a function from an expression `ex` that will be called when there are no
-higher priority GTK events to be processed. This function can be used from any
+higher priority events to be processed. This function can be used from any
 thread.
 
 See also [`g_idle_add`](@ref).
 
-Related GTK function: [`g_idle_add`()]($(gtkdoc_func_url("glib","idle_add")))
+Related GLib function: [`g_idle_add`()]($(gtkdoc_func_url("glib","idle_add")))
 """
 macro idle_add(ex)
     quote
@@ -71,7 +71,7 @@ Remove the event source identified by `id` from the GLib main loop. The `id` is
 returned by `g_idle_add` and `g_timeout_add`. The main loop reuses `id`'s so care
 should be taken that the source intended to be removed is still active.
 
-Related GTK function: [`g_source_remove`()]($(gtkdoc_func_url("glib","source_remove")))
+Related GLib function: [`g_source_remove`()]($(gtkdoc_func_url("glib","source_remove")))
 """
 g_source_remove(id) = G_.source_remove(id)
 

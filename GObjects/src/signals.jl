@@ -1,28 +1,28 @@
 """
-    signal_connect(callback, widget::GObject, signal_name; after=false)
-    signal_connect(callback, widget::GObject, signal_name, return_type, argument_types; after=false, user_data=widget)
+    signal_connect(callback, object::GObject, signal_name; after=false)
+    signal_connect(callback, object::GObject, signal_name, return_type, argument_types; after=false, user_data=object)
 
-Connects `callback` to `signal_name` on `widget`, so that `callback` is invoked
-whenever `widget` emits that signal. Returns a handler ID (a `Culong`) that can be
+Connects `callback` to `signal_name` on `object`, so that `callback` is invoked
+whenever `object` emits that signal. Returns a handler ID (a `Culong`) that can be
 passed to [`signal_handler_disconnect`](@ref), [`signal_handler_block`](@ref), or
-[`signal_handler_unblock`](@ref). Throws an `ArgumentError` if `widget` has no signal with
+[`signal_handler_unblock`](@ref). Throws an `ArgumentError` if `object` has no signal with
 that name.
 
 The three-argument form is the common one, typically used with `do`-block syntax:
 ```julia
-signal_connect(widget, "clicked") do w
-    println("clicked!")
+signal_connect(action, "activate") do a, parameter
+    println("activated!")
 end
 ```
-`callback` is called with `widget` followed by the signal's own parameters; each
+`callback` is called with `object` followed by the signal's own parameters; each
 argument is converted to and from a Julia value via `GValue`. Pass `after=true` to
-have `callback` run after GTK's own default handler for the signal.
+have `callback` run after the default handler for the signal.
 
 The five-argument form calls `callback` directly with the C argument types listed in
 `argument_types` and return type `return_type`, bypassing `GValue` conversion. This
 takes more care to set up but performs better, and it supports signals and argument
 types that the conversion machinery does not. `callback` is called with a pointer to
-`widget`, the signal's own parameters, and `user_data`.
+`object`, the signal's own parameters, and `user_data`.
 
 In both forms `after` can also be given as the next positional argument, followed in
 the five-argument form by `user_data`.
@@ -149,7 +149,7 @@ function (inv::GClosureInvocation)()
         params[i] = r[Any]
     end
     # note: make sure not to leak any of the GValue objects into this task switch, since many of them were alloca'd
-    retval = cb(params...) # widget, args...
+    retval = cb(params...) # object, args...
     if return_value != C_NULL && retval !== nothing
         gtyp = unsafe_load(return_value).g_type
         if gtyp != g_type(Nothing) && gtyp != 0
@@ -166,7 +166,7 @@ function (inv::GClosureInvocation)()
     return nothing
 end
 
-# Shortcut for creating callbacks that don't corrupt Gtk state if
+# Shortcut for creating callbacks that don't corrupt the state of C libraries if
 # there's an error
 macro guarded(ex...)
     retval = nothing
@@ -213,7 +213,7 @@ end
 """
     signal_handler_disconnect(w::GObject, id)
 
-Disconnect a signal handler from a widget `w` by its `id`.
+Disconnect a signal handler from the object `w` by its `id`.
 """
 signal_handler_disconnect(@nospecialize(w::GObject), handler_id::Culong) =
     ccall((:g_signal_handler_disconnect, libgobject), Nothing, (Ptr{GObject}, Culong), w, handler_id)
@@ -239,9 +239,9 @@ signal_handler_unblock(@nospecialize(w::GObject), handler_id::Culong) =
     ccall((:g_signal_handler_unblock, libgobject), Nothing, (Ptr{GObject}, Culong), w, handler_id)
 
 """
-    signal_handler_is_connected(widget, id) -> Bool
+    signal_handler_is_connected(w::GObject, id) -> Bool
 
-Return `true`/`false` depending on whether `widget` has a connected signal handler with
+Return `true`/`false` depending on whether `w` has a connected signal handler with
 the given `id`.
 """
 signal_handler_is_connected(@nospecialize(w::GObject), handler_id::Culong) =
@@ -306,7 +306,7 @@ function g_sigatom(@nospecialize(f)) # calls f, where f never throws (but this f
             g_sigatom_flag[] = false
             Base.sigatomic_end() # may throw SIGINT
         end
-        Base.println("FATAL ERROR: Gtk state corrupted by error thrown in a callback:")
+        Base.println("FATAL ERROR: GLib state corrupted by error thrown in a callback:")
         Base.display_error(err, catch_backtrace())
         println()
         rethrow(err)
@@ -505,8 +505,8 @@ end
 """
     waitforsignal(obj::GObject, signal)
 
-Returns when a GObject's signal is emitted. Can be used to wait for a window to
-be closed. This function should only be used for signals that return nothing, with one
+Returns when a GObject's signal is emitted. When using Gtk4, this can be used to
+wait for a window to be closed. This function should only be used for signals that return nothing, with one
 exception: the "close-request" signal of GtkWindow.
 """
 function waitforsignal(obj::GObject,signal)
@@ -629,7 +629,7 @@ end
     signal_return_type(::Type{T}, name::Symbol) where T <: GObject
 
 Gets the return type for the callback for the signal `name` of a `GObject` type
-(for example `GtkWidget`).
+(for example `GSimpleAction`).
 """
 function signal_return_type(::Type{T}, name::Symbol) where T<:GObject
     entry = _find_signal_type_entry(T, name)
@@ -642,7 +642,7 @@ end
     signal_argument_types(::Type{T}, name::Symbol) where T <: GObject
 
 Gets the argument types for the callback for the signal `name` of a `GObject` type
-(for example `GtkWidget`).
+(for example `GSimpleAction`).
 """
 function signal_argument_types(::Type{T}, name::Symbol) where T<:GObject
     entry = _find_signal_type_entry(T, name)

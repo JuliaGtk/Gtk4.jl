@@ -102,7 +102,7 @@ a1 = GSimpleAction("a1")
 a2 = GSimpleAction("a2")
 b = bind_property(a1, :enabled, a2, :enabled, GObjects.BindingFlags_SYNC_CREATE)
 @test b.flags === GObjects.BindingFlags_SYNC_CREATE
-@test get_gtk_property(b, :flags, GObjects.BindingFlags) === GObjects.BindingFlags_SYNC_CREATE
+@test GObjects.get_gobject_property(b, :flags, GObjects.BindingFlags) === GObjects.BindingFlags_SYNC_CREATE
 
 end
 
@@ -111,12 +111,12 @@ end
 action_name = "do-something"
 a = GSimpleAction(action_name)
 @test a.name == action_name
-@test get_gtk_property(a, "name") == action_name
-@test get_gtk_property(a, "name", String) == action_name
-@test get_gtk_property(a, "name", String) == action_name
-@test get_gtk_property(a, :name, String) == action_name
+@test GObjects.get_gobject_property(a, "name") == action_name
+@test GObjects.get_gobject_property(a, "name", String) == action_name
+@test GObjects.get_gobject_property(a, "name", String) == action_name
+@test GObjects.get_gobject_property(a, :name, String) == action_name
 
-@test get_gtk_property(a, :state, GVariant) === nothing
+@test GObjects.get_gobject_property(a, :state, GVariant) === nothing
 
 # test that the property flags are reported correctly
 propertyinfo_output(o, name) = mktemp() do path, io
@@ -135,16 +135,16 @@ info = propertyinfo_output(a, Symbol("state-type"))
 
 # test AbstractString
 astring = SubString("namerino", 1, 4)
-@test get_gtk_property(a, astring) == action_name
-@test get_gtk_property(a, astring, String) == action_name
+@test GObjects.get_gobject_property(a, astring) == action_name
+@test GObjects.get_gobject_property(a, astring, String) == action_name
 
 a.enabled = true
 @test a.enabled
 
 astring = SubString("enablediddley", 1, 7)
-set_gtk_property!(a, astring, false)
+GObjects.set_gobject_property!(a, astring, false)
 @test a.enabled == false
-set_gtk_property!(a, astring, Bool, 1)
+GObjects.set_gobject_property!(a, astring, Bool, 1)
 
 end
 
@@ -153,12 +153,12 @@ end
 # A value read from a property must stay valid after the memory backing the property is
 # released and reused, so allocate many values of the same size before checking it.
 a = GSimpleAction("owned", Bool, "initial state")
-read_type(a) = (a.parameter_type, get_gtk_property(a, "parameter-type", GObjects.GVariantType))
+read_type(a) = (a.parameter_type, GObjects.get_gobject_property(a, "parameter-type", GObjects.GVariantType))
 types = read_type(a)
 filler = [GObjects.GVariantType(Int32) for i = 1:1000]
 @test all(==(GObjects.GVariantType(Bool)), types)
 
-states = (a.state, get_gtk_property(a, "state", GVariant))
+states = (a.state, GObjects.get_gobject_property(a, "state", GVariant))
 GObjects.set_state(a, GVariant("replacement state"))
 filler = [GVariant("replacement $i") for i = 1:1000]
 @test all(s -> s[String] == "initial state", states)

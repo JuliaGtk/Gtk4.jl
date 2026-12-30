@@ -5,10 +5,14 @@ using GObjects, Base64
         @test Base.isexported(GObjects, name)
     end
     for name in (:GValue, :GSimpleActionLeaf, :GSourceFunc, :_GString, :GStringLike, :BusType,
-                 :BindingFlags, :check_err, :start_main_loop)
+                 :BindingFlags, :check_err, :start_main_loop, :get_gobject_property)
         @test isdefined(GObjects, name)
         @test !Base.isexported(GObjects, name)
         VERSION >= v"1.11" && @test Base.ispublic(GObjects, name)
+    end
+    # these belong to Gtk4
+    for name in (:get_gtk_property, :set_gtk_property!, :gtk_propertynames)
+        @test !isdefined(GObjects, name)
     end
 end
 using Test

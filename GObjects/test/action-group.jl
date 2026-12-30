@@ -73,7 +73,7 @@ repr = Base.print_to_string(a) # should display properties
 @test occursin("enabled=true",repr)
 
 # test properties
-gpropnames = gtk_propertynames(a)
+gpropnames = GObjects.gobject_property_names(a)
 @test :name in gpropnames
 @test :enabled in gpropnames
 @test !(:handle in gpropnames)
@@ -407,7 +407,7 @@ ccall((:g_object_notify, GObjects.libgobject), Cvoid, (Ptr{GObject}, Cstring), b
 @test count[] == 3
 
 @test_throws "property \"nope\" of GSimpleAction does not exist" a.nope
-@test_throws ArgumentError get_gtk_property(a, :nope, String)
+@test_throws ArgumentError GObjects.get_gobject_property(a, :nope, String)
 @test_throws ArgumentError a.nope = 1
 @test_throws ArgumentError a.nope = nothing
 @test_throws ArgumentError GObjects.propertyinfo(a, :nope)

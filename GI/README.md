@@ -50,8 +50,8 @@ included in the type name (for example `PangoLayout` or `GtkWindow`). This diffe
 from python bindings.
 
 Properties are exported as Julia properties and can be accessed and set using
-`my_object.property_name`. Alternatively the functions `get_gtk_property` or
-`set_gtk_property!` can be used just like in Gtk.jl.
+`my_object.property_name`. Alternatively, the functions `get_gobject_property` and
+`set_gobject_property!` from GObjects can be used.
 
 GBoxed types are named the same way as objects and interfaces. For non-opaque structs, a struct is defined with the same name, but preceded by an underscore. So for example, the pointer type is `GtkTreeIter`, and the struct is `_GtkTreeIter`.
 

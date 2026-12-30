@@ -4,7 +4,7 @@ The GObjects package wraps GLib, GObject, and Gio. Gtk4.jl loads it and makes it
 
 ## Names
 
-Functions and types that are commonly used in applications are exported. Others are public but not exported, including `start_main_loop`, `stop_main_loop`, `waitforsignal`, `set_state`, `propertyinfo`, all enum and flags types, and low-level types such as `GValue`. These must be qualified, as in `GObjects.start_main_loop()`, or imported explicitly. The name `GLib` is exported by Gtk4 for backwards compability but is not by GObjects.
+Functions and types that are commonly used in applications are exported. Others are public but not exported, including `start_main_loop`, `stop_main_loop`, `waitforsignal`, `set_state`, `propertyinfo`, `get_gobject_property`, `set_gobject_property!`, all enum and flags types, and low-level types such as `GValue`. These must be qualified, as in `GObjects.start_main_loop()`, or imported explicitly. The name `GLib` is exported by Gtk4 for backwards compability but is not by GObjects.
 
 ## Main loop
 
