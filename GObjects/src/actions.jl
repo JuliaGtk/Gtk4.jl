@@ -160,7 +160,35 @@ GMenuItem(label,detailed_action = nothing) = G_.MenuItem_new(label, detailed_act
 
 push!(m::GMenu, i::GMenuItem) = (G_.append_item(m,i); m)
 pushfirst!(m::GMenu, i::GMenuItem) = (G_.prepend_item(m,i); m)
-length(m::GMenu) = G_.get_n_items(m)
+function insert!(m::GMenu, i::Integer, item::GMenuItem)
+    1 <= i <= length(m) + 1 || throw(BoundsError(m, i))
+    G_.insert_item(m, i - 1, item)
+    m
+end
+function deleteat!(m::GMenu, i::Integer)
+    1 <= i <= length(m) || throw(BoundsError(m, i))
+    G_.remove(m, i - 1)
+    m
+end
+empty!(m::GMenu) = (G_.remove_all(m); m)
+
+length(m::GMenu) = Int(G_.get_n_items(m))
+"""
+    getindex(m::GMenu, i::Integer)
+
+Get a copy of the item at position `i` of a menu, as a `GMenuItem`. A `GMenu` copies
+items when they are added, so changing the `GMenuItem` does not change the menu. To
+replace an item, use `deleteat!` followed by `insert!`.
+"""
+function getindex(m::GMenu, i::Integer)
+    1 <= i <= length(m) || throw(BoundsError(m, i))
+    G_.MenuItem_new_from_model(m, i - 1)
+end
+iterate(m::GMenu, i=0) = (i >= length(m) ? nothing : (getindex(m, i + 1), i + 1))
+eltype(::Type{<:GMenu}) = GMenuItem
+Base.keys(m::GMenu) = Base.OneTo(length(m))
+Base.firstindex(m::GMenu) = 1
+Base.lastindex(m::GMenu) = length(m)
 
 section(m::GMenu, label::AbstractString, section) = G_.append_section(m, label, section)
 submenu(m::GMenu, label::AbstractString, submenu) = G_.append_submenu(m, label, submenu)

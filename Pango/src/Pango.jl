@@ -95,13 +95,13 @@ default_font_map() = G_.font_map_get_default()
 length(fm::PangoFontMap) = length(GListModel(fm))
 getindex(fm::PangoFontMap, i::Integer) = getindex(GListModel(fm),i)
 iterate(fm::PangoFontMap, i=0) = iterate(GListModel(fm), i)
-eltype(::Type{PangoFontMap}) = PangoFontFamily
+eltype(::Type{<:PangoFontMap}) = PangoFontFamily
 Base.keys(fm::PangoFontMap) = 1:length(fm)
 
 length(ff::PangoFontFamily) = length(GListModel(ff))
 getindex(ff::PangoFontFamily, i::Integer) = getindex(GListModel(ff),i)
 iterate(ff::PangoFontFamily, i=0) = iterate(GListModel(ff), i)
-eltype(::Type{PangoFontFamily}) = PangoFontFace
+eltype(::Type{<:PangoFontFamily}) = PangoFontFace
 Base.keys(ff::PangoFontFamily) = 1:length(ff)
 
 PangoFontDescription(s::AbstractString) = G_.font_description_from_string(s)

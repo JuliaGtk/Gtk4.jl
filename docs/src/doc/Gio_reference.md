@@ -15,6 +15,7 @@ Gtk4.GLib.set_state
 
 ```@docs
 Gtk4.GLib.GMenuItem(::Any)
+Base.getindex(::Gtk4.GLib.GMenu, ::Integer)
 ```
 
 ## GApplication

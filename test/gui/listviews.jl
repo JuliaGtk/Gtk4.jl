@@ -21,6 +21,7 @@ push!(slist, "Mango")
 @test length(slist) == 4
 @test slist[2]=="Orange"
 @test slist[end]=="Mango"
+@test collect(slist) isa Vector{String}
 
 l = [s for s in model]
 @test length(l) == 4

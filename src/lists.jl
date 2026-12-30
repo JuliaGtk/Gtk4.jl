@@ -35,7 +35,7 @@ Base.keys(sl::GtkStringList) = Base.OneTo(length(sl))
 Base.lastindex(sl::GtkStringList) = length(sl)
 iterate(ls::GtkStringList, i=0) = (i==length(ls) ? nothing : (getindex(ls, i+1),i+1))
 getindex(sl::GtkStringList, i::Integer) = G_.get_string(sl, i - 1)
-eltype(::Type{GtkStringList}) = String
+eltype(::Type{<:GtkStringList}) = String
 getindex(sl::GtkStringList, bs::GtkBitset) = [sl[i] for i in bs]
 
 function show(io::IO, sl::GtkStringList)

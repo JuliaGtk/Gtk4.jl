@@ -20,6 +20,12 @@ item3 = GMenuItem("Quit", "app.quit")
 push!(menu,item3)
 ```
 
+A `GMenu` can be used like an array of `GMenuItem`s: it supports indexing, iteration, `length`, `push!`, `pushfirst!`, `insert!`, `deleteat!`, and `empty!`. The menu copies items when they are added, and indexing returns a new copy, so changing a `GMenuItem` does not affect any menu. To change an item, replace it:
+```julia
+deleteat!(menu, 2)
+insert!(menu, 2, GMenuItem("Save as...", "app.save_as"))
+```
+
 Alternatively one can define menus using GtkBuilder XML rather than Julia code. The above menu would be implemented in XML using:
 ```julia
 using Gtk4, Gtk4.GLib

@@ -40,6 +40,8 @@ end
         i=i+1
     end
     @test l == i
+    @test eltype(fm) === PangoFontFamily
+    @test collect(fm) isa Vector{PangoFontFamily}
 
     for i in keys(fm)
         @test isa(fm[i], eltype(PangoFontMap))
@@ -55,6 +57,7 @@ end
         @test l == i
         if length(fm[1])>0
             @test isa(fm[1][1],PangoFontFace)
+            @test collect(fm[1]) isa Vector{PangoFontFace}
         end
 
         for i in keys(fm[1])
