@@ -152,8 +152,8 @@ mutable struct MatrixStrided{T} <: AbstractMatrix{T}
             @assert(nbytes >= nbytes_req, "MatrixStrided nbytes too small to contain array")
         end
         if p == C_NULL
-            a = new{T}(g_malloc(nbytes), nbytes, rowstride, width, height)
-            finalize(a, a -> g_free(a.p))
+            a = new{T}(GLib.g_malloc(nbytes), nbytes, rowstride, width, height)
+            finalizer(a -> GLib.g_free(a.p), a)
         else
             a = new{T}(p, nbytes, rowstride, width, height)
         end
@@ -162,15 +162,10 @@ mutable struct MatrixStrided{T} <: AbstractMatrix{T}
 end
 MatrixStrided(p::Ptr{T}; kwargs...) where {T} = MatrixStrided{T}(p; kwargs...)
 MatrixStrided(::Type{T}; kwargs...) where {T} = MatrixStrided{T}(; kwargs...)
-function copy(a::MatrixStrided{T}) where T
-    a2 = MatrixStrided{T}(a.nbytes, a.rowstride, a.width, a.height)
-    unsafe_copyto!(a2.p, a.p, a.nbytes)
-    a2
-end
 function getindex(a::MatrixStrided{T}, x::Integer, y::Integer) where T
     @assert(1 <= minimum(x) && maximum(x) <= width(a), "MatrixStrided: x index must be inbounds")
     @assert(1 <= minimum(y) && maximum(y) <= height(a), "MatrixStrided: y index must be inbounds")
-    return unsafe_load(a.p + (x - 1) * sizeof(T) + (y - 1) * a.rowstride)
+    return GC.@preserve a unsafe_load(a.p + (x - 1) * sizeof(T) + (y - 1) * a.rowstride)
 end
 function getindex(a::MatrixStrided{T}, x::Index, y::Index) where T
     @assert(1 <= minimum(x) && maximum(x) <= width(a), "MatrixStrided: x index must be inbounds")
@@ -180,7 +175,7 @@ function getindex(a::MatrixStrided{T}, x::Index, y::Index) where T
     st = sizeof(T)
     p = a.p
     lenx = length(x)
-    for zj = 1:length(y)
+    GC.@preserve a for zj = 1:length(y)
         j = (y[zj]-1) * rs
         for zi = 1:lenx
             i = (x[zi]-1) * st
@@ -192,7 +187,7 @@ end
 function setindex!(a::MatrixStrided{T}, z, x::Integer, y::Integer) where T
     @assert(1 <= minimum(x) && maximum(x) <= width(a), "MatrixStrided: x index must be inbounds")
     @assert(1 <= minimum(y) && maximum(y) <= height(a), "MatrixStrided: y index must be inbounds")
-    unsafe_store!(a.p + (x - 1) * sizeof(T) + (y - 1) * a.rowstride, convert(T, z))
+    GC.@preserve a unsafe_store!(a.p + (x - 1) * sizeof(T) + (y - 1) * a.rowstride, convert(T, z))
     a
 end
 function setindex!(a::MatrixStrided{T}, z, x::Index, y::Index) where T
@@ -202,7 +197,7 @@ function setindex!(a::MatrixStrided{T}, z, x::Index, y::Index) where T
     st = sizeof(T)
     p = a.p
     lenx = length(x)
-    if !isa(z, AbstractMatrix)
+    GC.@preserve a if !isa(z, AbstractMatrix)
         elem = convert(T, z)::T
         for zj = 1:length(y)
             j = (y[zj]-1) * rs + p

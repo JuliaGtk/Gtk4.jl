@@ -23,6 +23,27 @@ cs = GdkPixbufs.G_.get_colorspace(pb)
 
 end
 
+@testset "MatrixStrided" begin
+    RGB = GdkPixbufs.RGB
+    a = GdkPixbufs.MatrixStrided(RGB; width = 5, height = 4)
+    @test size(a) == (5, 4)
+    @test a.rowstride == 16
+    fill!(a, RGB(1, 2, 3))
+    @test all(==(RGB(1, 2, 3)), a[1:5, 1:4])
+    a[5, 4] = RGB(4, 5, 6)
+    @test a[5, 4] == RGB(4, 5, 6)
+    @test a[4, 4] == RGB(1, 2, 3)
+    a[1:2, 1:2] = fill(RGB(7, 8, 9), 2, 2)
+    @test a[2, 2] == RGB(7, 8, 9)
+    @test a[3, 2] == RGB(1, 2, 3)
+
+    # frees the memory
+    finalize(a)
+
+    b = GdkPixbufs.MatrixStrided(RGB; rowstride = 20, width = 5, height = 4)
+    @test b.nbytes == 75
+end
+
 @testset "Transparent pixbuf" begin
 icon = Matrix{GdkPixbufs.RGBA}(undef, 40, 20)
 fill!(icon, GdkPixbufs.RGBA(0,0xff,0, 0xff))
