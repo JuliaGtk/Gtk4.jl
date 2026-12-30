@@ -20,7 +20,7 @@ and invoke an action in that case.
 
 ## Modifiers
 
-To detect combination keypresses like "Control-w", you can use the argument `state`, which is a `GdkModifierType`.
+To detect combination keypresses like "Control-w", you can use the argument `state`, an integer that can be converted to a `Gtk4.ModifierType`.
 ```julia
 using Gtk4
 
@@ -34,6 +34,9 @@ signal_connect(eck, "key-pressed") do controller, keyval, keycode, state
     end
 end
 ```
+
+!!! warning
+    Convert `state` to a `ModifierType`, as above, before comparing it with a flag like `mask`. A flag and an integer are never equal. See [Breaking changes](@ref).
 
 ## Key release events
 

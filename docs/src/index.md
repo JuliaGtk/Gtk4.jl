@@ -15,6 +15,7 @@ The underlying GLib, GObject, and Gio libraries are wrapped by a separate packag
   * Manual/tutorial: see [Getting Started](@ref) and following pages for an introduction to using the package, adapted from the [Gtk.jl manual](https://juliagraphics.github.io/Gtk.jl/latest/).
   * How-to guides: see [Using Gtk4 outside the REPL](@ref) and following pages for practical discussions of various sticky issues when using Gtk4.jl.
   * Reference: see [Gtk4 Reference](@ref) for an API reference automatically generated from docstrings.
+  * See [Breaking changes](@ref) for changes that may require updating code written for an earlier version of Gtk4.jl.
   * See [Differences between Gtk.jl and Gtk4.jl](@ref) for a summary of the differences between this package and Gtk.jl.
 
 ## History

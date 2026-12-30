@@ -90,6 +90,21 @@ a = GSimpleAction(action_name)
 
 @test get_gtk_property(a, :state, GVariant) === nothing
 
+# test that the property flags are reported correctly
+propertyinfo_output(o, name) = mktemp() do path, io
+    redirect_stdout(() -> GObjects.propertyinfo(o, name), io)
+    close(io)
+    read(path, String)
+end
+info = propertyinfo_output(a, :enabled)
+@test occursin("Readable", info)
+@test occursin("Writable", info)
+@test !occursin("Construct only", info)
+info = propertyinfo_output(a, Symbol("state-type"))
+@test occursin("Readable", info)
+@test !occursin("Writable", info)
+@test occursin("name=\"do-something\"", repr(a))
+
 # test AbstractString
 astring = SubString("namerino", 1, 4)
 @test get_gtk_property(a, astring) == action_name

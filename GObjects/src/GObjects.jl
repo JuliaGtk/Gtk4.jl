@@ -153,14 +153,6 @@ function gen_setter(func,v,m)
     return :($v(@nospecialize(x::$t),y)=G_.$func(x,y))
 end
 
-function Base.:(==)(b::T, i::Integer) where T<:BitFlag
-    Integer(b) == i
-end
-
-function Base.:(==)(i::Integer, b::T) where T<:BitFlag
-    Integer(b) == i
-end
-
 include("glist.jl")
 include("gtype.jl")
 

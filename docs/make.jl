@@ -40,6 +40,7 @@ makedocs(
                     "howto/sysimage.md",
                     "howto/gobjects.md"
                     ],
+        "Breaking changes" => "breaking.md",
         "Gtk.jl to Gtk4.jl" => "diff3to4.md",
         "Reference" => ["doc/reference.md",
                         "doc/GLib_reference.md",

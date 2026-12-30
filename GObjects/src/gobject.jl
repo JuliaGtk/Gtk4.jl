@@ -44,7 +44,7 @@ function show(io::IO, @nospecialize(w::GObject))
                 first = false
             end
             print(io, bytestring(param.name))
-            if (ParamFlags(param.flags) & ParamFlags_READABLE) != 0 &&
+            if ParamFlags_READABLE in ParamFlags(param.flags) &&
                 (param.flags & DEPRECATED) == 0 &&
                 (ccall((:g_value_type_transformable, libgobject), Cint,
                        (Int, Int), param.value_type, g_type(AbstractString)) != 0)
@@ -83,16 +83,16 @@ function propertyinfo(@nospecialize(w::GObject), name::AbstractString)
     printstyled("GType name: "; bold = true)
     println(g_type_name(param.value_type))
     printstyled("Flags: "; bold = true)
-    if (ParamFlags(param.flags) & ParamFlags_READABLE) != 0
+    if ParamFlags_READABLE in ParamFlags(param.flags)
         print("Readable  ")
     end
-    if (ParamFlags(param.flags) & ParamFlags_WRITABLE) != 0
+    if ParamFlags_WRITABLE in ParamFlags(param.flags)
         print("Writable  ")
     end
-    if (ParamFlags(param.flags) & ParamFlags_CONSTRUCT_ONLY) != 0
+    if ParamFlags_CONSTRUCT_ONLY in ParamFlags(param.flags)
         print("Construct only  ")
     end
-    if (ParamFlags(param.flags) & ParamFlags_EXPLICIT_NOTIFY) != 0
+    if ParamFlags_EXPLICIT_NOTIFY in ParamFlags(param.flags)
         print("Explicit notify  ")
     end
     print("\n")
