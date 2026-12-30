@@ -59,7 +59,12 @@ function settype!(gv::Ref{GValue}, ::Type{T}) where T <: BitFlag
 end
 
 function setindex!(v::Base.Ref{GValue}, x, ::Type{T}) where T <: BitFlag
-    ccall((:g_value_set_flags, libgobject), Nothing, (Ptr{GValue}, Cint), v, Int32(x))
+    ccall((:g_value_set_flags, libgobject), Nothing, (Ptr{GValue}, Cuint), v, Cuint(x))
+end
+
+# `reinterpret` because, unlike the constructor, it accepts bits that have no name in Julia.
+function getindex(v::Base.Ref{GValue}, ::Type{T}) where T <: BitFlag
+    reinterpret(T, ccall((:g_value_get_flags, libgobject), Cuint, (Ptr{GValue},), v))
 end
 
 function setindex!(dest::Base.RefValue{GValue}, src::Ref{GValue})
@@ -253,6 +258,10 @@ function getindex(gv::Base.Ref{GValue}, ::Type{Any})
         if g_isa(gtyp, typefn())
             return getfn(gv)
         end
+    end
+    if g_isa(gtyp, g_type_from_name(:GFlags))
+        typ = _flags_type(gtyp)
+        typ === nothing || return getindex(gv, typ)
     end
     # last pass: check for derived fundamental types (which have not been overridden by the user)
     for (i, id) in enumerate(fundamental_ids)

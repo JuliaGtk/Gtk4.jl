@@ -17,6 +17,25 @@ t = Gtk4.find_controller(c,GtkEventControllerMotion)
 @test t==gm
 @test widget(gm) == c
 
+# flags are passed to signal handlers as the flag type
+state = Ref{Any}(nothing)
+id = signal_connect(gk, "key-pressed") do controller, keyval, keycode, st
+    state[] = st
+    true
+end
+mods = Gtk4.ModifierType_CONTROL_MASK | Gtk4.ModifierType_SHIFT_MASK
+@test signal_emit(gk, "key-pressed", Bool, UInt32('w'), UInt32(0), mods)
+@test state[] === mods
+@test Gtk4.ModifierType_CONTROL_MASK in state[]
+@test Gtk4.ModifierType(state[] & Gtk4.MODIFIER_MASK) === mods
+@test state[] & 4 == 4
+@test 2 & state[] == 0
+signal_handler_disconnect(gk, id)
+
+flagtypes = [T for d in GLib._g_type_providers for T in keys(d) if T <: GLib.BitFlag]
+@test Gtk4.ModifierType in flagtypes
+@test all(T -> GLib._flags_type(GLib.g_type(T)) === T, flagtypes)
+
 delete!(c, gk)
 t = Gtk4.find_controller(c,GtkEventControllerKey)
 @test t===nothing

@@ -60,6 +60,12 @@ include("gen/gtk4_structs")
 
 const ModifierType_NONE = ModifierType_NO_MODIFIER_MASK
 
+# Signal handlers receive modifiers as a `ModifierType`. These methods let them use the integer
+# constant `MODIFIER_MASK`, as in `ModifierType(state & MODIFIER_MASK)`.
+ModifierType(x::ModifierType) = x
+Base.:&(x::ModifierType, mask::Integer) = Integer(x) & mask
+Base.:&(mask::Integer, x::ModifierType) = mask & Integer(x)
+
 module G_
 
 using GObjects

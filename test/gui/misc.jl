@@ -26,7 +26,7 @@ end
     @test b.target_property == "title"
 
     # test Flags property get
-    @test GLib.BindingFlags(b.flags) == GLib.BindingFlags_SYNC_CREATE
+    @test b.flags === GLib.BindingFlags_SYNC_CREATE
 
     w.title = "Another title"
     @test w2.title == w.title

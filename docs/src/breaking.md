@@ -23,13 +23,6 @@ Here is how to rewrite such comparisons:
 
 If `mask` combines several flags, `mask in flags` tests whether all of them are set, while `!iszero(flags & mask)` tests whether any of them is set.
 
-Flags are plain integers when they are read from a property, as in `binding.flags`, or passed to a signal handler, like the `state` argument of "key-pressed". Convert them to the flag type before comparing them with a flag:
-
-| Old code | New code |
-|:---------|:---------|
-| `binding.flags == GLib.BindingFlags_SYNC_CREATE` | `GLib.BindingFlags(binding.flags) == GLib.BindingFlags_SYNC_CREATE` |
-| `state == Gtk4.ModifierType_CONTROL_MASK` | `Gtk4.ModifierType(state & Gtk4.MODIFIER_MASK) == Gtk4.ModifierType_CONTROL_MASK` |
-
 Comparing two flags of the same type, as in `flags & mask == mask`, still works. Enums, such as `Gtk4.Orientation_VERTICAL`, are not affected.
 
 To find comparisons that need to be rewritten, temporarily add the following to your code. It makes them throw an error when they run:
@@ -39,3 +32,19 @@ using Gtk4
 Base.:(==)(x::Gtk4.GLib.BitFlag, y::Integer) = error("comparing the flag $x with an integer")
 Base.:(==)(x::Integer, y::Gtk4.GLib.BitFlag) = error("comparing the flag $y with an integer")
 ```
+
+### Flags read from properties and passed to signal handlers are no longer integers
+
+Reading a property that holds flags, as in `binding.flags`, now returns the flag type (here `GLib.BindingFlags`) instead of an integer. The same is true of the arguments of signal handlers connected using `signal_connect(f, object, signal)`, like the `state` argument of "key-pressed", which is now a `Gtk4.ModifierType`.
+
+| Old code | New code |
+|:---------|:---------|
+| `GLib.BindingFlags(binding.flags)` | `binding.flags` |
+| `binding.flags & 2 != 0` | `GLib.BindingFlags_SYNC_CREATE in binding.flags` |
+| `state == 4` | `state == Gtk4.ModifierType_CONTROL_MASK` |
+
+To get the integer, use `Integer(binding.flags)`.
+
+Using an integer mask with a `ModifierType` still works and gives an integer, so handlers that use `Gtk4.ModifierType(state & Gtk4.MODIFIER_MASK)` do not need to be changed.
+
+Handlers connected with explicit argument types, including those connected using functions like `Gtk4.on_key_pressed`, still receive integers.

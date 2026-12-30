@@ -74,7 +74,24 @@ end
 
 gv = GObjects.gvalue(GObjects.FileType_REGULAR)
 
-gv = GObjects.gvalue(GObjects.BindingFlags_BIDIRECTIONAL)
+flags = GObjects.BindingFlags_BIDIRECTIONAL | GObjects.BindingFlags_SYNC_CREATE
+gv = GObjects.gvalue(flags)
+@test gv[Any] === flags
+@test gv[GObjects.BindingFlags] === flags
+
+# bits that have no name in Julia are preserved
+flags = reinterpret(GObjects.BindingFlags, 0x80000000)
+@test GObjects.gvalue(flags)[Any] === flags
+
+flagtypes = filter(T -> T <: GObjects.BitFlag, collect(keys(GObjects._leaf_g_types)))
+@test !isempty(flagtypes)
+@test all(T -> GObjects._flags_type(GObjects.g_type(T)) === T, flagtypes)
+
+a1 = GSimpleAction("a1")
+a2 = GSimpleAction("a2")
+b = bind_property(a1, :enabled, a2, :enabled, GObjects.BindingFlags_SYNC_CREATE)
+@test b.flags === GObjects.BindingFlags_SYNC_CREATE
+@test get_gtk_property(b, :flags, GObjects.BindingFlags) === GObjects.BindingFlags_SYNC_CREATE
 
 end
 
