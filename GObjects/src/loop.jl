@@ -90,14 +90,6 @@ end
 # Number of calls to `run(::GApplication)` in progress.
 const g_applications_running = Ref(0)
 
-function iterate_loop(t)
-    if !g_main_running[]
-        close(t)
-        return
-    end
-    ccall((:g_main_context_iteration, libglib), Cint, (Ptr{Cvoid}, Cint), C_NULL, true)
-end
-
 glib_main() = g_sigatom() do
     while g_main_running[]
         ccall((:g_main_context_iteration, libglib), Cint, (Ptr{Cvoid}, Cint), C_NULL, true)
@@ -178,6 +170,12 @@ function stop_main_loop(wait=false)
         end
     end
     nothing
+end
+
+# Julia may not exit while a task is running the main loop.
+function _stop_main_loop_at_exit()
+    # When an event handler calls `exit`, the loop's task is the current task, so it can't be waited for.
+    stop_main_loop(_active_main_task() !== current_task())
 end
 
 """

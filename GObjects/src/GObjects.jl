@@ -339,6 +339,7 @@ function __init__()
         (Ptr{Nothing}, Ptr{GValue}, Cuint, Ptr{GValue}, Ptr{Nothing}, Ptr{Nothing}))
     exiting[] = false
     atexit(() -> (exiting[] = true))
+    atexit(_stop_main_loop_at_exit)
     __init__gtype__()
     __init__gmainloop__()
     nothing

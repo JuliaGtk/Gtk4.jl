@@ -32,7 +32,7 @@ g_timeout_add(1000) do
 end
 ```
 
-Unlike Gtk4.jl, this package does not start the GLib main loop automatically in interactive sessions. Timeouts and other event sources do nothing until you call `GObjects.start_main_loop()`. In a script, call `GObjects.stop_main_loop(true)` at the end so that Julia can exit.
+Unlike Gtk4.jl, this package does not start the GLib main loop automatically in interactive sessions. Timeouts and other event sources do nothing until you call `GObjects.start_main_loop()`.
 
 ## Documentation
 

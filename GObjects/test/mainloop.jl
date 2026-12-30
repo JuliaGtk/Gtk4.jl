@@ -214,3 +214,19 @@ GObjects.set_uv_loop_integration("auto")
 check = GObjects.is_uv_loop_integration_enabled()
 
 end
+
+# Without the exit hook a process that is running the loop usually, but not always, hangs.
+@testset "exit while the main loop is running" begin
+
+function exits(code)
+    script = "using GObjects; GObjects.start_main_loop(true); $code"
+    p = run(pipeline(`$(Base.julia_cmd()) --startup-file=no --project=$(Base.active_project()) -e $script`; stderr = devnull); wait = false)
+    done = timedwait(() -> process_exited(p), 60.0) === :ok
+    done || kill(p, Base.SIGKILL)
+    done && p.exitcode == 3
+end
+
+@test all(fetch.([@async(exits("exit(3)")) for i = 1:3]))
+@test exits("g_idle_add(() -> exit(3)); sleep(30)")
+
+end
