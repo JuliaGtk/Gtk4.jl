@@ -396,5 +396,5 @@ end
 function evaluate(e::GtkExpression, this=nothing)
     rgv=Ref(GObjects.GValue())
     G_.evaluate(e, this, rgv)
-    rgv[Any]
+    GObjects.take_value!(rgv)
 end

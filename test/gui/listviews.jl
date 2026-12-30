@@ -93,6 +93,39 @@ end
 
 alpha_compare(item1, item2) = isless(item1.child.label, item2.child.label) ? -1 : 1
 
+# extracting a value from a GValue does not leak a reference to the object it holds
+@testset "references held by GValues" begin
+refcount(x::GObject) = unsafe_load(Ptr{Cuint}(x.handle + sizeof(Ptr{Cvoid})))
+function test_no_leak(f, x)
+    @test f() === x
+    GC.gc()
+    n = refcount(x)
+    for i = 1:100
+        f()
+    end
+    GC.gc()
+    @test refcount(x) <= n
+end
+slist = GtkStringList(["Apple","Orange"])
+dd = GtkDropDown()
+dd.model = slist
+me = GtkPropertyExpression(GtkDropDown, "model")
+test_no_leak(() -> Gtk4.evaluate(me, dd), slist)
+
+label = GtkLabel("in a list store")
+store = GtkListStore(GtkLabel)
+push!(store, (label,))
+storemodel = GtkTreeModel(store)
+storeiter = Gtk4.iter_from_index(store, 1)
+test_no_leak(() -> storemodel[storeiter, 1], label)
+
+# "create-window" declares its argument as a GtkWidget
+nb = GtkNotebook()
+nb2 = GtkNotebook()
+signal_connect((_, page) -> page === label ? nb2 : nothing, nb, "create-window")
+test_no_leak(() -> signal_emit(nb, "create-window", GtkNotebook, label), nb2)
+end
+
 @testset "ListBox" begin
 win = GtkWindow("ListBox demo with filter")
 box = GtkBox(:v)

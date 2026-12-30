@@ -280,7 +280,7 @@ function getindex(treeModel::GtkTreeModel, iter::TRI, column::Integer)
     end
     ccall((:gtk_tree_model_get_value, libgtk4), Nothing, (Ptr{GObject}, Ptr{_GtkTreeIter}, Cint, Ptr{GValue}),
            treeModel, iter, column - 1, val)
-    val[Any]
+    GObjects.take_value!(val)
 end
 
 function getindex(treeModel::GtkTreeModel, iter::TRI)

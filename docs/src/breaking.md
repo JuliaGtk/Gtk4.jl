@@ -70,6 +70,7 @@ These operations used to print a warning at most. They now throw an `ArgumentErr
 
   * connecting to or emitting a signal that the object does not have. `signal_connect` used to return 0.
   * getting or setting a property that the object does not have, including through keyword arguments of constructors.
+  * getting a property using `get_gtk_property(object, name, T)` when its type cannot be converted to `T`. This used to return a default value, such as 0.
   * setting a property that is read-only, that can only be set when the object is constructed, or that has a type `value` cannot be converted to.
   * using `on_notify`, or connecting to "notify::property", with a property that the object does not have.
 

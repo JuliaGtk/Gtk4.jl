@@ -18,6 +18,9 @@ end
 argument is converted to and from a Julia value via `GValue`. Pass `after=true` to
 have `callback` run after the default handler for the signal.
 
+Boxed arguments, such as a `GdkRectangle`, refer to memory that belongs to the emitter of the
+signal. They must not be used after `callback` returns.
+
 The five-argument form calls `callback` directly with the C argument types listed in
 `argument_types` and return type `return_type`, bypassing `GValue` conversion. This
 takes more care to set up but performs better, and it supports signals and argument
@@ -151,7 +154,9 @@ function (inv::GClosureInvocation)()
     (; cb, return_value, n_param_values, param_values, params) = inv
     for i = 1:n_param_values
         r=Ref(unsafe_load(param_values, i))
-        params[i] = r[Any]
+        param = r[Any]
+        # Variants are immutable, so a handler can be given one that it can keep.
+        params[i] = param isa GVariant && !is_null_wrapper(param) ? owned_value(param) : param
     end
     # note: make sure not to leak any of the GValue objects into this task switch, since many of them were alloca'd
     retval = cb(params...) # object, args...
@@ -270,7 +275,7 @@ function signal_emit(w::GObject, sig::AbstractStringLike, ::Type{RT}, args...) w
     return_value = RT === Nothing ? C_NULL : gvalue(RT)
     gvals = gvalues(w, args...)
     GC.@preserve gvals return_value ccall((:g_signal_emitv, libgobject), Nothing, (Ptr{GValue}, Cuint, UInt32, Ptr{GValue}), gvals, signal_id, detail, return_value)
-    RT === Nothing ? nothing : return_value[RT]
+    RT === Nothing ? nothing : take_value!(return_value, RT)
 end
 
 g_stack = nothing # need to call g_loop_run from only one stack

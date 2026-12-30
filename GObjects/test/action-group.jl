@@ -109,6 +109,20 @@ a5 = GSimpleAction("with-state", Nothing, true; enabled=false)
 
 end
 
+@testset "variant signal arguments" begin
+
+a = GSimpleAction("variant-argument", String)
+received = GVariant[]
+signal_connect((_, parameter) -> (push!(received, parameter); nothing), a, "activate")
+for i = 1:100
+    GObjects.activate(a, GVariant("parameter $i"))
+end
+GC.gc()
+filler = [GVariant("filler $i") for i = 1:1000]
+@test [v[String] for v in received] == ["parameter $i" for i = 1:100]
+
+end
+
 @testset "signal_connect arguments" begin
 
 order = Symbol[]

@@ -118,6 +118,11 @@ a = GSimpleAction(action_name)
 
 @test GObjects.get_gobject_property(a, :state, GVariant) === nothing
 
+# types the property can and can't be converted to
+@test GObjects.get_gobject_property(a, :enabled, Int) == 1
+@test_throws ArgumentError GObjects.get_gobject_property(a, :name, Int)
+@test_throws ArgumentError GObjects.get_gobject_property(a, :name, GObject)
+
 # test that the property flags are reported correctly
 propertyinfo_output(o, name) = mktemp() do path, io
     redirect_stdout(() -> GObjects.propertyinfo(o, name), io)

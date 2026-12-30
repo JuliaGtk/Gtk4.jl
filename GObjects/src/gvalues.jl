@@ -24,8 +24,14 @@ function gvalues(xs...)
     for (i, x) in enumerate(xs)
         T = typeof(x)
         gv = Ref(v, i)
-        settype!(gv, T)  # init type
-        gv[T] = x # init value
+        if x isa GObject
+            # Signals that declare a particular class reject a value whose type is just `GObject`.
+            ccall((:g_value_init, libgobject), Nothing, (Ptr{GValue}, GType), gv, G_OBJECT_CLASS_TYPE(x))
+            gv[GObject] = x
+        else
+            settype!(gv, T)  # init type
+            gv[T] = x # init value
+        end
     end
     finalizer((v) -> for i = 1:length(v)
             ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), pointer(v, i))
@@ -282,7 +288,7 @@ end
 #end
 
 # Wrappers for boxed types and variants extracted from a `GValue` borrow its contents. Return a
-# value that remains valid after the `GValue` is unset. This is not done when extracting signal
+# value that remains valid after the `GValue` is unset. This is not done when extracting boxed signal
 # arguments because handlers may need to modify a boxed argument, such as a text iterator, in place.
 owned_value(x) = x
 owned_value(x::GBoxed) = typeof(x)(oftype(x.handle, glib_ref(x)), true)
@@ -291,6 +297,20 @@ function owned_value(x::GVariant)
     finalizer(ref) do v
         ccall((:g_variant_unref, libglib), Nothing, (Ptr{GVariant},), v.handle)
     end
+end
+
+is_null_wrapper(val) = (val isa GBoxed || val isa GObject || val isa GVariant) && val.handle == C_NULL
+
+"""
+    take_value!(v::Ref{GValue}, ::Type{T} = Any)
+
+Extract the contents of `v` as a Julia value that remains valid, and unset `v`.
+"""
+function take_value!(v::Ref{GValue}, ::Type{T} = Any) where T
+    val = v[T]
+    val = is_null_wrapper(val) ? nothing : owned_value(val)
+    ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), v)
+    val
 end
 
 # Returns the `GParamSpec` of the property `name`, which can be spelled with "-" or "_".
@@ -308,30 +328,27 @@ end
 Base.@nospecializeinfer function check_readable(@nospecialize(w::GObject), name::String)
     param = find_property(w, name)
     ParamFlags_READABLE in ParamFlags(param.flags) || property_error(w, name, "is not readable")
-    nothing
+    param
 end
 
 """
     get_gobject_property(w::GObject, name::AbstractString, ::Type{T})
 
 Get a GObject property's value as type `T`. Throws an `ArgumentError` if there is no readable
-property with that name.
+property with that name, or if its type cannot be converted to `T`.
 """
 get_gobject_property(w::GObject, name::AbstractString, ::Type{T}) where T = get_gobject_property(w, String(name)::String, T)
 get_gobject_property(w::GObject, name::Symbol, ::Type{T}) where T = get_gobject_property(w, String(name), T)
 # `w` is only passed to `ccall`, so these methods need not be compiled for each GObject leaf type.
 Base.@nospecializeinfer function get_gobject_property(@nospecialize(w::GObject), name::String, ::Type{T}) where T
-    check_readable(w, name)
+    param = check_readable(w, name)
     v = gvalue(T)
+    transformable = ccall((:g_value_type_transformable, libgobject), Cint,
+        (GType, GType), param.value_type, v[].g_type) != 0
+    transformable || property_error(w, name, "has type $(g_type_name(param.value_type)) and cannot be read as type $T")
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
-    val = v[T]
-    if (isa(val, GBoxed) || isa(val, GObject) || isa(val, GInterface) || isa(val, GVariant)) && val.handle==C_NULL
-        val = nothing
-    end
-    val = owned_value(val)
-    ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), v)
-    return val
+    take_value!(v, T)
 end
 
 """
@@ -352,13 +369,7 @@ Base.@nospecializeinfer function get_gobject_property(@nospecialize(w::GObject),
     v = Ref(GValue())
     ccall((:g_object_get_property, libgobject), Nothing,
         (Ptr{GObject}, Ptr{UInt8}, Ptr{GValue}), w, name, v)
-    val = v[Any]
-    if (isa(val, GBoxed) || isa(val, GObject) || isa(val, GInterface) || isa(val, GVariant)) && val.handle==C_NULL
-        val = nothing
-    end
-    val = owned_value(val)
-    ccall((:g_value_unset, libgobject), Nothing, (Ptr{GValue},), v)
-    return val
+    take_value!(v)
 end
 
 """
