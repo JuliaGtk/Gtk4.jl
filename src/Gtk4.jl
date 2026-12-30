@@ -12,6 +12,10 @@ import ColorTypes
 import ColorTypes: Colorant, RGBA, red, green, blue, alpha
 import FixedPointNumbers: N0f8, N0f16
 using GObjects
+using GObjects: _GSList, _GTypeClass, _GTypeInterface, _GValue, bytestring, check_err,
+    convert_if_not_null, err_buf, GBoxed, GError, GInitiallyUnowned, glist_iter,
+    GListStoreLeaf, gobject_ref, GParam, gtkdoc_method_url, gtkdoc_struc_url, GType,
+    GTypeInstance, GValue, GValueLike, Maybe, string_or_nothing
 import GObjects as GLib
 export GLib
 using GdkPixbufs
@@ -70,6 +74,9 @@ module G_
 
 using GObjects
 using GObjects: libglib, libgobject, libgio
+using GObjects: _GString, _GValue, bytestring, check_err, convert_if_not_null, err_buf,
+    GAsyncReadyCallback, GError, GHashTable, GParam, GStringLike, GType, GValue,
+    GValueLike, length_zt, Maybe, nothing_to_null, string_or_nothing
 const GLib = GObjects
 using Pango
 using Pango.Cairo

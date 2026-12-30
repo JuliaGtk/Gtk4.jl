@@ -205,7 +205,7 @@ function all_callbacks!(exprs, exports, ns; callback_skiplist = [], exclude_depr
     nothing
 end
 
-function export_struct_exprs!(ns,path,prefix, struct_skiplist, import_as_opaque; doc_xml = nothing, doc_prefix = prefix, constructor_skiplist = [], first_list = [], output_boxed_cache_init = true, output_object_cache_init = true, output_object_cache_define = true, object_skiplist = [], object_constructor_skiplist = [], interface_skiplist = [], signal_skiplist = [], expr_init = nothing, output_gtype_wrapper_cache_def = false, output_boxed_types_def = true, output_callbacks = true, exclude_deprecated = true, doc_skiplist = [], callback_skiplist = [])
+function export_struct_exprs!(ns,path,prefix, struct_skiplist, import_as_opaque; doc_xml = nothing, doc_prefix = prefix, constructor_skiplist = [], first_list = [], output_boxed_cache_init = true, output_object_cache_init = true, output_object_cache_define = true, object_skiplist = [], object_constructor_skiplist = [], interface_skiplist = [], signal_skiplist = [], expr_init = nothing, output_gtype_wrapper_cache_def = false, output_boxed_types_def = true, output_callbacks = true, exclude_deprecated = true, doc_skiplist = [], callback_skiplist = [], is_exported = Returns(true), export_callbacks = true)
     toplevel, exprs, exports = GI.output_exprs()
 
     if output_boxed_types_def
@@ -230,10 +230,15 @@ function export_struct_exprs!(ns,path,prefix, struct_skiplist, import_as_opaque;
         push!(exprs,expr_init)
     end
     all_object_signals!(exprs, ns;skiplist=signal_skiplist,object_skiplist=object_skiplist, exclude_deprecated = exclude_deprecated)
+    public_names = filter(!is_exported, exports.args)
+    filter!(is_exported, exports.args)
     if output_callbacks
-        all_callbacks!(exprs, exports, ns; callback_skiplist, exclude_deprecated)
+        callbacks = export_callbacks ? exports : Expr(:export)
+        all_callbacks!(exprs, callbacks, ns; callback_skiplist, exclude_deprecated)
+        export_callbacks || append!(public_names, callbacks.args)
     end
-    push!(exprs,exports)
+    isempty(exports.args) || push!(exprs,exports)
+    isempty(public_names) || push!(exprs,public_expr(public_names))
     write_to_file(path,"$(prefix)_structs",toplevel)
     struct_skiplist
 end
@@ -541,6 +546,17 @@ function write_consts_to_file(filename,block)
 end
 
 write_consts_to_file(path,filename,toplevel)=write_consts_to_file(joinpath(path,filename),toplevel)
+
+# An expression that declares `names` public. The `public` keyword is a syntax error in Julia 1.10,
+# so the declaration has to be constructed and evaluated.
+function public_expr(names)
+    args = QuoteNode.(names)
+    unblock(quote
+        if VERSION >= v"1.11"
+            eval(Expr(:public, $(args...)))
+        end
+    end)
+end
 
 function output_exprs()
     block = Expr(:block)

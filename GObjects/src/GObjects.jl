@@ -28,27 +28,34 @@ function set_libdir(libdir)
     @info("Setting will take effect after restarting Julia.")
 end
 
-export Maybe
-
-export GList, GSList, glist_iter, _GSList, _GList, GError, GVariant, GType, GBoxed
-export GObject, GInitiallyUnowned, GInterface, GTypeInterface, _GTypeInterface, GParam, GTypeInstance
-export GByteArray, GHashTable, GPtrArray
+export GObject, GVariant, GVariantDict, GVariantType, GBytes, GErrorException
 export g_timeout_add, g_idle_add, @idle_add, @guarded, g_source_remove, cancel
-export cfunction_, on_notify, signalnames, signal_return_type, signal_argument_types,
-       register_signals!, register_signal_types!, register_g_type!,
-       register_g_type_provider!, register_signal_provider!
-export gobject_ref, signal_connect, signal_emit, signal_handler_disconnect
+export on_notify, signalnames, signal_return_type, signal_argument_types
+export signal_connect, signal_emit, signal_handler_disconnect
 export signal_handler_block, signal_handler_unblock
 export add_action, add_stateful_action
-
 export get_gtk_property, set_gtk_property!, gtk_propertynames, bind_property, unbind_property
-export bytestring, nothing_to_null, setproperties!, string_or_nothing, convert_if_not_null
-export length_zt, err_buf, check_err, GErrorException
-export gtkdoc_const_url, gtkdoc_enum_url, gtkdoc_flags_url, gtkdoc_method_url,
-       gtkdoc_func_url, gtkdoc_struc_url
+export setproperties!
 
-export gtype_wrappers, GVariantDict, GBytes, GVariantType
-export GValue, GParamSpec, GTypeModule, _GValue, GValueLike
+# The `public` keyword is a syntax error in Julia 1.10.
+if VERSION >= v"1.11"
+    eval(Expr(:public,
+        :BitFlag, Symbol("@bitflag"), :Maybe,
+        :GBoxed, :GByteArray, :GError, :GHashTable, :GInterface, :GList, :GParam, :GParamSpec,
+        :GPtrArray, :GSList, :GType, :GTypeInstance, :GValue, :GValueLike, :_GList, :_GSList,
+        :_GValue,
+        :bytestring, :check_err, :convert_if_not_null, :err_buf, :glist_iter, :gobject_ref,
+        :gtype_wrappers, :length_zt, :nothing_to_null, :string_or_nothing,
+        :register_g_type!, :register_g_type_provider!, :register_signals!,
+        :register_signal_types!, :register_signal_provider!,
+        :gtkdoc_const_url, :gtkdoc_enum_url, :gtkdoc_flags_url, :gtkdoc_method_url,
+        :gtkdoc_func_url, :gtkdoc_struc_url,
+        :g_type, :find_leaf_type, :propertyinfo, :waitforsignal, :signal_handler_is_connected,
+        :activate, :set_state, :cancel_after_delay,
+        :start_main_loop, :stop_main_loop, :pause_main_loop, :is_loop_running,
+        :get_uv_loop_integration, :set_uv_loop_integration, :is_uv_loop_integration_enabled,
+        :set_log_writer_func, :suppress_C_messages, :show_C_messages))
+end
 
 Maybe(T) = Union{T,Nothing}
 
@@ -188,6 +195,33 @@ using ...GObjects: libglib, libgobject, libgio
 
 const GLib = GObjects
 using ..GObjects: BookmarkFileError, ChecksumType, ConvertError, DateDMY, DateMonth, DateWeekday, ErrorType, FileError, IOChannelError, IOError, IOStatus, KeyFileError, LogWriterOutput, MarkupError, NormalizeMode, NumberParserError, OnceStatus, OptionArg, OptionError, RegexError, SeekType, ShellError, SliceConfig, SpawnError, TestFileType, TestLogType, TestResult, ThreadError, TimeType, TokenType, TraverseType, UnicodeBreakType, UnicodeScript, UnicodeType, UriError, UserDirectory, VariantClass, VariantParseError, BusType, ConverterResult, CredentialsType, DBusError, DBusMessageByteOrder, DBusMessageHeaderField, DBusMessageType, DataStreamByteOrder, DataStreamNewlineType, DriveStartStopType, EmblemOrigin, FileAttributeStatus, FileAttributeType, FileMonitorEvent, FileType, FilesystemPreviewType, IOErrorEnum, IOModuleScopeFlags, MemoryMonitorWarningLevel, MountOperationResult, NetworkConnectivity, NotificationPriority, PasswordSave, PollableReturn, ResolverError, ResolverRecordType, ResourceError, SocketClientEvent, SocketFamily, SocketListenerEvent, SocketProtocol, SocketType, TlsAuthenticationMode, TlsCertificateRequestFlags, TlsChannelBindingError, TlsChannelBindingType, TlsDatabaseLookupFlags, TlsError, TlsInteractionResult, UnixSocketAddressType, ZlibCompressorFormat, AsciiType, FileSetContentsFlags, FileTest, FormatSizeFlags, HookFlagMask, IOCondition, IOFlags, KeyFileFlags, LogLevelFlags, MainContextFlags, MarkupCollectType, MarkupParseFlags, OptionFlags, RegexCompileFlags, RegexMatchFlags, SpawnFlags, TestSubprocessFlags, TraverseFlags, UriFlags, UriHideFlags, UriParamsFlags, BindingFlags, ConnectFlags, IOCondition, ParamFlags, SignalFlags, SignalMatchType, TypeFlags, TypeFundamentalFlags, AppInfoCreateFlags, ApplicationFlags, AskPasswordFlags, BusNameOwnerFlags, BusNameWatcherFlags, ConverterFlags, DBusCallFlags, DBusCapabilityFlags, DBusConnectionFlags, DBusInterfaceSkeletonFlags, DBusMessageFlags, DBusObjectManagerClientFlags, DBusPropertyInfoFlags, DBusProxyFlags, DBusSendMessageFlags, DBusServerFlags, DBusSignalFlags, DBusSubtreeFlags, DriveStartFlags, FileAttributeInfoFlags, FileCopyFlags, FileCreateFlags, FileMeasureFlags, FileMonitorFlags, FileQueryInfoFlags, IOStreamSpliceFlags, MountMountFlags, MountUnmountFlags, OutputStreamSpliceFlags, ResolverNameLookupFlags, ResourceFlags, ResourceLookupFlags, SettingsBindFlags, SocketMsgFlags, SubprocessFlags, TestDBusFlags, TlsCertificateFlags, TlsDatabaseVerifyFlags, TlsPasswordFlags
+using ..GObjects: _GDate, _GEnumClass, _GEnumValue, _GFileAttributeInfo, _GFileAttributeInfoList,
+    _GFlagsClass, _GFlagsValue, _GInputVector, _GInterfaceInfo, _GLogField, _GOptionEntry,
+    _GOutputVector, _GSignalInvocationHint, _GSignalQuery, _GSource, _GString,
+    _GTypeClass, _GTypeInfo, _GTypeInterface, _GTypeQuery, _GValue, bytestring, check_err,
+    convert_if_not_null, EcnCodePoint, err_buf, GAppLaunchContextLeaf, GApplicationLeaf,
+    GAsyncReadyCallback, GBufferedInputStreamLeaf, GBufferedOutputStreamLeaf, GByteArray,
+    GBytesIconLeaf, GCancellableLeaf, GCharsetConverterLeaf, GCompareDataFunc,
+    GConverterInputStreamLeaf, GConverterOutputStreamLeaf, GCredentialsLeaf,
+    GDataInputStreamLeaf, GDataOutputStreamLeaf, GDateLike, GDBusAuthObserverLeaf,
+    GDBusMessageLeaf, GDBusObjectManagerClientLeaf, GDBusObjectProxyLeaf,
+    GEmblemedIconLeaf, GEmblemLeaf, GEnumClassLike, GEnumValueLike, GEqualFuncFull,
+    GError, GFileAttributeInfoLike, GFileAttributeInfoListLike, GFileIconLeaf,
+    GFileInfoLeaf, GFileMeasureProgressCallback, GFilenameCompleterLeaf,
+    GFileProgressCallback, GFlagsClassLike, GFlagsValueLike, GHashTable, GHFunc, GHRFunc,
+    GInetAddressLeaf, GInetAddressMaskLeaf, GInetSocketAddressLeaf, GInterfaceInfoLike,
+    GIPTosMessageLeaf, GIPv6TclassMessageLeaf, GListStoreLeaf, GMemoryInputStreamLeaf,
+    GMemoryOutputStreamLeaf, GMenuItemLeaf, GMenuLeaf, GMountOperationLeaf,
+    GNativeSocketAddressLeaf, GNetworkAddressLeaf, GNetworkServiceLeaf, GNotificationLeaf,
+    GParam, GPropertyActionLeaf, GProxyAddressLeaf, GPtrArray, GRegexEvalCallback,
+    GSettingsGetMapping, GSettingsLeaf, GSignalInvocationHintLike, GSimpleActionGroupLeaf,
+    GSimpleActionLeaf, GSimpleIOStreamLeaf, GSimplePermissionLeaf, GSocketClientLeaf,
+    GSocketLeaf, GSocketListenerLeaf, GSocketServiceLeaf, GSourceLike, GStringLike,
+    GSubprocessLauncherLeaf, GSubprocessLeaf, GTaskLeaf, GTcpWrapperConnectionLeaf,
+    GTestDBusLeaf, GThemedIconLeaf, GThreadedSocketServiceLeaf, GTlsPasswordLeaf, GType,
+    GTypeClassLike, GTypeInfoLike, GTypeInterfaceLike, GTypeModule,
+    GUnixCredentialsMessageLeaf, GValueLike, GZlibCompressorLeaf, GZlibDecompressorLeaf,
+    length_zt, Maybe, nothing_to_null, string_or_nothing
 
 import Base: convert, copy, run
 

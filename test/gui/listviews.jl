@@ -115,7 +115,7 @@ Gtk4.G_.evaluate(pe, win, rgv)
 #@test Gtk4.evaluate(pe, win) == "ListBox demo with filter"
 
 ce = GtkConstantExpression(Gtk4.GLib.gvalue(3.0))
-rgv[] = GValue()
+rgv[] = GLib.GValue()
 Gtk4.G_.evaluate(ce, nothing, rgv)
 @test rgv[Float64] == 3.0
 @test Gtk4.evaluate(ce) == 3.0

@@ -16,7 +16,7 @@ const_exports = Expr(:export)
 c = GI.all_const_exprs!(const_mod, const_exports, ns, skiplist = [:IOCondition])
 dglib = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 GI.append_const_docs!(const_mod.args, "gobject", dglib, c)
-push!(const_mod.args,const_exports)
+push!(const_mod.args,GI.public_expr(const_exports.args))
 
 push!(exprs, const_mod)
 
@@ -42,7 +42,14 @@ struct_skiplist=vcat(disguised, special, [:CClosure,:Closure,:ClosureNotifyData,
 first_list=[:EnumValue,:TypeClass,:TypeInterface,:FlagsValue,:TypeValueTable]
 expr_init = :(gtype_wrapper_cache[:GObject] = GObjectLeaf)
 
-struct_skiplist = GI.export_struct_exprs!(ns,path, "gobject", struct_skiplist, import_as_opaque; doc_xml = d, output_boxed_cache_init = false, expr_init = expr_init, object_skiplist = [:BindingGroup,:SignalGroup,:Object], first_list = first_list, output_boxed_types_def = false)
+# Types for low-level code are declared public but not exported.
+low_level = [:GEnumClass, :GEnumValue, :GFlagsClass, :GFlagsValue, :GInitiallyUnowned, :GInterfaceInfo,
+             :GParamSpecTypeInfo, :GSignalInvocationHint, :GSignalQuery, :GTypeClass,
+             :GTypeFundamentalInfo, :GTypeInfo, :GTypeInterface, :GTypeModule, :GTypePluginClass,
+             :GTypeQuery, :GTypeValueTable]
+is_exported(name) = !in(name, low_level) && !occursin(r"^_|Leaf$|Like$", string(name))
+
+struct_skiplist = GI.export_struct_exprs!(ns,path, "gobject", struct_skiplist, import_as_opaque; doc_xml = d, output_boxed_cache_init = false, expr_init = expr_init, object_skiplist = [:BindingGroup,:SignalGroup,:Object], first_list = first_list, output_boxed_types_def = false, is_exported, export_callbacks = false)
 
 ## struct methods
 

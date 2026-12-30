@@ -1,12 +1,13 @@
 module Pango
 
 using GObjects
+using GObjects: GBoxed, gobject_ref, GType
 const GLib = GObjects
 
 # Generated code registers its GType/signal metadata in this package's own
 # registries, which are handed to GObjects from `__init__`: see the comment on
-# `GObjects._g_type_providers`. These local definitions shadow the same-named
-# functions exported by GObjects.
+# `GObjects._g_type_providers`. The functions of the same names in GObjects cannot
+# be used for this, so they must not be imported here.
 const _leaf_g_types = Dict{Type,Any}()
 const _signal_names = Dict{Type,Vector{Symbol}}()
 const _signal_types = Dict{Type,Dict{Symbol,Tuple{Any,Any}}}()
@@ -42,6 +43,8 @@ import Base: copy
 
 using GObjects
 using GObjects: libglib, libgobject, libgio
+using GObjects: check_err, convert_if_not_null, err_buf, GError, Maybe, nothing_to_null,
+    string_or_nothing
 const GLib = GObjects
 using ..Pango
 using ..Pango: Alignment, AttrType, BaselineShift, CoverageLevel, Direction, EllipsizeMode, FontScale, Gravity, GravityHint, LayoutDeserializeError, Overline, RenderPart, Script, Stretch, Style, TabAlign, TextTransform, Underline, Variant, Weight, WrapMode, FontMask, LayoutDeserializeFlags, LayoutSerializeFlags, ShapeFlags, ShowFlags

@@ -1,12 +1,13 @@
 module GdkPixbufs
 
 using GObjects
+using GObjects: GBoxed, gobject_ref, GType, Maybe
 const GLib = GObjects
 
 # Generated code registers its GType/signal metadata in this package's own
 # registries, which are handed to GObjects from `__init__`: see the comment on
-# `GObjects._g_type_providers`. These local definitions shadow the same-named
-# functions exported by GObjects.
+# `GObjects._g_type_providers`. The functions of the same names in GObjects cannot
+# be used for this, so they must not be imported here.
 const _leaf_g_types = Dict{Type,Any}()
 const _signal_names = Dict{Type,Vector{Symbol}}()
 const _signal_types = Dict{Type,Dict{Symbol,Tuple{Any,Any}}}()
@@ -45,6 +46,8 @@ module G_
 using GObjects
 const GLib = GObjects
 using GObjects: libglib, libgobject, libgio
+using GObjects: bytestring, check_err, convert_if_not_null, err_buf, GAsyncReadyCallback, GError,
+    GHashTable, length_zt, Maybe, nothing_to_null, string_or_nothing
 using ..GdkPixbufs
 using ..GdkPixbufs: Colorspace, InterpType, PixbufError, PixbufRotation, libgdkpixbuf
 

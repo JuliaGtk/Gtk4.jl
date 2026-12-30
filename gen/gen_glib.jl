@@ -21,7 +21,7 @@ const_skip = [:E,:LN2,:LN10,:LOG_2_BASE_10,:PI,:PI_2,:PI_4,:SQRT2]
 c = GI.all_const_exprs!(const_mod, const_exports, ns, skiplist=const_skip; incl_typeinit=false)
 dglib = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 GI.append_const_docs!(const_mod.args, "glib", dglib, c)
-push!(const_mod.args,const_exports)
+push!(const_mod.args,GI.public_expr(const_exports.args))
 
 push!(exprs, const_mod)
 
@@ -51,7 +51,12 @@ struct_skiplist=vcat(disguised, special, [:Cond,:HashTableIter,:Hook,
 callback_skiplist=[:LogWriterFunc]
 constructor_skiplist=[:new,:new_take,:new_from_unix_utc,:new_now_utc,:new_utc,:new_maybe,:new_from_unix_local_usec,:new_from_unix_utc_usec]
 
-GI.export_struct_exprs!(ns,path, "glib", struct_skiplist, import_as_opaque; doc_xml = dglib, constructor_skiplist = constructor_skiplist, output_object_cache_init = false, output_object_cache_define = false, output_boxed_types_def = false, callback_skiplist)
+# Types for low-level code are declared public but not exported.
+low_level = [:GDebugKey, :GLogField, :GOptionEntry, :GScannerConfig, :GSourceCallbackFuncs,
+             :GTestConfig]
+is_exported(name) = !in(name, low_level) && !occursin(r"^_|Leaf$|Like$", string(name))
+
+GI.export_struct_exprs!(ns,path, "glib", struct_skiplist, import_as_opaque; doc_xml = dglib, constructor_skiplist = constructor_skiplist, output_object_cache_init = false, output_object_cache_define = false, output_boxed_types_def = false, callback_skiplist, is_exported, export_callbacks = false)
 
 ## struct methods
 

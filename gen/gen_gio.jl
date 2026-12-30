@@ -16,7 +16,7 @@ const_exports = Expr(:export)
 c = GI.all_const_exprs!(const_mod, const_exports, ns, skiplist=[:TlsProtocolVersion])
 dglib = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 GI.append_const_docs!(const_mod.args, "gio", dglib, c)
-push!(const_mod.args,const_exports)
+push!(const_mod.args,GI.public_expr(const_exports.args))
 
 push!(exprs, const_mod)
 
@@ -41,7 +41,11 @@ obj_constructor_skiplist = [:new_for_bus_sync,:new_sync,:new_with_fd_list,:new_f
 
 #GI.all_object_signals!(exprs,ns;object_skiplist=vcat(obj_skiplist,[:AppInfoMonitor,:DBusConnection,:DBusMenuModel,:DBusProxy,:DBusMethodInvocation,:IOModule,:SimpleProxyResolver,:UnixMountMonitor,:Task]))
 
-struct_skiplist = GI.export_struct_exprs!(ns,path, "gio", struct_skiplist, []; doc_xml = d, output_boxed_cache_init = false, output_object_cache_init = false, object_skiplist = obj_skiplist, object_constructor_skiplist = obj_constructor_skiplist, interface_skiplist = [:XdpProxyResolverIface], output_object_cache_define = false, output_boxed_types_def = false)
+# Types for low-level code are declared public but not exported.
+low_level = [:GDBusErrorEntry, :GFileAttributeInfo, :GInputVector, :GOutputVector]
+is_exported(name) = !in(name, low_level) && !occursin(r"^_|Leaf$|Like$", string(name))
+
+struct_skiplist = GI.export_struct_exprs!(ns,path, "gio", struct_skiplist, []; doc_xml = d, output_boxed_cache_init = false, output_object_cache_init = false, object_skiplist = obj_skiplist, object_constructor_skiplist = obj_constructor_skiplist, interface_skiplist = [:XdpProxyResolverIface], output_object_cache_define = false, output_boxed_types_def = false, is_exported, export_callbacks = false)
 
 object_method_skiplist=[:new_for_bus,:export,:add_option_group,:make_pollfd,:get_info,
 :new_for_bus_sync,:new_sync,:writev,:writev_all,:flatten_tree,:changed_tree,:receive_messages,:send_message,:send_message_with_timeout,:send_messages,

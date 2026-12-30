@@ -1,4 +1,5 @@
 using GObjects, Test
+using GObjects: GList, GSList
 
 @testset "glist" begin
 

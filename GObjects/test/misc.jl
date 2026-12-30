@@ -1,4 +1,16 @@
 using GObjects, Base64
+
+@testset "exports" begin
+    for name in (:GObject, :GSimpleAction, :GDateTime, :signal_connect)
+        @test Base.isexported(GObjects, name)
+    end
+    for name in (:GValue, :GSimpleActionLeaf, :GSourceFunc, :_GString, :GStringLike, :BusType,
+                 :BindingFlags, :check_err, :start_main_loop)
+        @test isdefined(GObjects, name)
+        @test !Base.isexported(GObjects, name)
+        VERSION >= v"1.11" && @test Base.ispublic(GObjects, name)
+    end
+end
 using Test
 
 # GBytes is an opaque GBoxed struct

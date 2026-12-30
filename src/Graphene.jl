@@ -1,6 +1,7 @@
 module Graphene
 
 using GObjects
+using GObjects: GBoxed, GType
 const GLib = GObjects
 using ..Gtk4: register_g_type!, register_signals!, register_signal_types!
 @static if GObjects.libdir == ""
@@ -21,6 +22,7 @@ export _GrapheneRect, _GraphenePoint, _GrapheneMatrix, _GrapheneVec4, _GrapheneV
 module G_
 
 using ..GLib
+using ..GLib: Maybe, nothing_to_null
 using ..Graphene
 using ..Graphene: libgraphene
 

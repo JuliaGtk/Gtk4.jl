@@ -4,7 +4,7 @@ The GObjects package wraps GLib, GObject, and Gio. Gtk4.jl loads it and makes it
 
 ## Names
 
-Many functions and types are exported, but some are not, including `start_main_loop`, `stop_main_loop`, `waitforsignal`, `set_state`, and `propertyinfo`. These must be qualified, as in `GObjects.start_main_loop()`. The name `GLib` is exported by Gtk4 for backwards compability but is not by GObjects.
+Functions and types that are commonly used in applications are exported. Others are public but not exported, including `start_main_loop`, `stop_main_loop`, `waitforsignal`, `set_state`, `propertyinfo`, all enum and flags types, and low-level types such as `GValue`. These must be qualified, as in `GObjects.start_main_loop()`, or imported explicitly. The name `GLib` is exported by Gtk4 for backwards compability but is not by GObjects.
 
 ## Main loop
 
@@ -47,6 +47,12 @@ GObjects.stop_main_loop(true)
 module MyLibrary
 
 using GObjects
+using GObjects: GBoxed, GInitiallyUnowned, GInterface, GParam, GType, GValue, GValueLike,
+    Maybe, gobject_ref
+const GLib = GObjects
+
+import CEnum: @cenum, CEnum
+import BitFlags: @bitflag
 
 const _leaf_g_types = Dict{Type,Any}()
 const _signal_names = Dict{Type,Vector{Symbol}}()
@@ -56,7 +62,20 @@ register_g_type!(T, f) = (_leaf_g_types[T::Type] = f; nothing)
 register_signals!(T, names::Vector{Symbol}) = (_signal_names[T::Type] = names; nothing)
 register_signal_types!(T, d::Dict{Symbol,Tuple{Any,Any}}) = (_signal_types[T::Type] = d; nothing)
 
-# include generated code here
+# include generated constants and structs here
+
+module G_
+
+using GObjects
+using GObjects: GAsyncReadyCallback, GByteArray, GError, GHashTable, GParam, GPtrArray, GType,
+    GValue, GValueLike, Maybe, _GValue, bytestring, check_err, convert_if_not_null, err_buf,
+    length_zt, nothing_to_null, string_or_nothing
+const GLib = GObjects
+using ..MyLibrary
+
+# include generated methods and functions here
+
+end
 
 function __init__()
     GObjects.register_g_type_provider!(_leaf_g_types)
@@ -68,4 +87,8 @@ end
 end
 ```
 
-The versions of the `register_*!` functions exported by GObjects can't be used for this, because changes made to another package's dictionaries during precompilation are not saved. The [Pango](https://github.com/JuliaGtk/Gtk4.jl/tree/main/Pango) package is a complete example.
+The `register_*!` functions in GObjects can't be used for this, because changes made to another package's dictionaries during precompilation are not saved.
+
+The generated code uses many names that GObjects does not export, so they have to be imported as shown above. Depending on the library, it may need others, such as the types of particular enums or callbacks. If one is missing, loading the package or calling the function that uses it throws an `UndefVarError`.
+
+The [Pango](https://github.com/JuliaGtk/Gtk4.jl/tree/main/Pango) package is a complete example.

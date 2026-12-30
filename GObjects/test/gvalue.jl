@@ -1,4 +1,5 @@
 using GObjects
+using GObjects: GBoxed, GValue, bytestring
 using Test
 
 @testset "gvalue" begin

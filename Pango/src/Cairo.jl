@@ -1,6 +1,7 @@
 module Cairo
 
 using GObjects
+using GObjects: GBoxed, GType
 const GLib = GObjects
 using ..Pango: register_g_type!, register_signals!, register_signal_types!
 

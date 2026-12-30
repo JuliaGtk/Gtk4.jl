@@ -57,6 +57,8 @@ GBoxed types are named the same way as objects and interfaces. For non-opaque st
 
 Struct definitions are typically exported in a file "lib_structs" in a "src/gen" directory for a package to include.
 
+By default the generated code exports the type names. To declare some of them `public` instead, pass `export_struct_exprs!` a function `is_exported(name)`. Use `export_callbacks = false` to do the same for all callback types. Generated methods and functions refer to these types by name, so the "G_" submodule then has to import the ones it uses explicitly.
+
 ### Constructors
 
 Constructors for GObjects and structs are defined with a type name prefix.

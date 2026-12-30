@@ -1,4 +1,5 @@
 using GObjects
+using GObjects: GParamSpec
 using Test
 
 function can_use_closure_cfunction()
