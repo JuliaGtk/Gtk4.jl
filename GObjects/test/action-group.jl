@@ -51,6 +51,11 @@ g_timeout_add(500) do
 end
 GObjects.waitforsignal(a,"notify::enabled")
 
+# the handler is disconnected
+signal_id = ccall((:g_signal_lookup, GObjects.libgobject), Cuint, (Cstring, Csize_t), "notify", GObjects.G_OBJECT_CLASS_TYPE(a))
+@test ccall((:g_signal_has_handler_pending, GObjects.libgobject), Cint, (Ptr{GObject}, Cuint, UInt32, Cint),
+            a, signal_id, GObjects.quark_from_string("enabled"), true) == 0
+
 end
 
 # GSimpleAction is an object with properties

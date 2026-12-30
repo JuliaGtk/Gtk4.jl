@@ -152,12 +152,7 @@ push!(w::GtkWindow, @nospecialize(widget::GtkWidget)) = (G_.set_child(w, widget)
 # totally ugly hack to salvage this Gtk.jl legacy function for its original purpose
 function GObjects.waitforsignal(obj::GtkWindow,signal)
     if signal === :close_request || signal == "close-request"
-        c = Condition()
-        signal_connect(obj, signal) do w
-            notify(c)
-            return false
-        end
-        wait(c)
+        GObjects._waitforsignal(obj, signal, false)
     else
         invoke(GObjects.waitforsignal, Tuple{GObject,Any}, obj, signal)
     end

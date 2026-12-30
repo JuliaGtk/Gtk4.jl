@@ -514,12 +514,24 @@ Returns when a GObject's signal is emitted. When using Gtk4, this can be used to
 wait for a window to be closed. This function should only be used for signals that return nothing, with one
 exception: the "close-request" signal of GtkWindow.
 """
-function waitforsignal(obj::GObject,signal)
+waitforsignal(obj::GObject,signal) = _waitforsignal(obj, signal, nothing)
+
+# `result` is what the signal handler returns.
+function _waitforsignal(@nospecialize(obj::GObject), signal, result)
   c = Condition()
-  signal_connect(obj, signal) do args...
+  id = signal_connect(obj, signal) do args...
       notify(c)
+      result
   end
-  wait(c)
+  try
+      wait(c)
+  finally
+      # destroying a widget disconnects its handlers
+      if getfield(obj, :handle) != C_NULL && signal_handler_is_connected(obj, id)
+          signal_handler_disconnect(obj, id)
+      end
+  end
+  nothing
 end
 
 """
