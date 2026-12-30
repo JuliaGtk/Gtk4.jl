@@ -123,6 +123,11 @@ function add_stateful_action(m::GActionMap, name::AbstractString, initial_state,
     add_stateful_action(m, name, Nothing, initial_state, cb, user_data)
 end
 
+# Without this method, a call with a type followed by two functions would be ambiguous.
+function add_stateful_action(::GActionMap, ::AbstractString, ::Type, ::Function, ::Function)
+    throw(ArgumentError("the initial state of an action cannot be a function"))
+end
+
 # action groups
 push!(g::GSimpleActionGroup, a) = (push!(GActionMap(g), GAction(a)); g)
 delete!(g::GSimpleActionGroup, a::AbstractString) = (delete!(GActionMap(g), a); g)

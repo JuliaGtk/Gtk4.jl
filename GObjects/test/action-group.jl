@@ -256,6 +256,9 @@ a5 = add_stateful_action(GActionMap(g), "new-action3-par", Bool, true, cb)
 
 @test keys(g) == ["new-action3", "new-action3-par"]
 
+@test_throws ArgumentError add_stateful_action(GActionMap(g), "new-action5", String, cb, cb)
+@test g["new-action5"] === nothing
+
 end
 
 @static if can_use_closure_cfunction()
