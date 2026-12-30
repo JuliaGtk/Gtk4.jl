@@ -101,3 +101,7 @@ Names exported by Gtk4 itself are not affected. Packages that contain code gener
 | `GLib.get_gtk_property` | `Gtk4.get_gtk_property` or `GLib.get_gobject_property` |
 | `GLib.set_gtk_property!` | `Gtk4.set_gtk_property!` or `GLib.set_gobject_property!` |
 | `GLib.gtk_propertynames` | `Gtk4.gtk_propertynames` or `GLib.gobject_property_names` |
+
+### Interface wrappers are equal to the objects they wrap
+
+An interface wrapper, such as `GLib.GAction(object)`, now compares equal to `object` using `==` and `isequal`, and it has the same hash. As a result, an object and its interface wrappers count as the same key in a `Dict` and as the same element in a `Set`. To tell them apart, use `===`.

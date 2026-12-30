@@ -271,6 +271,30 @@ end
     end
 end
 
+@testset "interface equality" begin
+    a = GSimpleAction("a")
+    b = GSimpleAction("a")
+    ia = GAction(a)
+    @test ia == a
+    @test a == ia
+    @test ia == GAction(a)
+    @test GAction(ia) == a
+    @test a != b
+    @test ia != b
+    @test b != ia
+    @test ia != GAction(b)
+    @test isequal(ia, a)
+    @test hash(ia) == hash(a) == hash(GAction(ia))
+
+    g = GSimpleActionGroup()
+    @test GActionGroup(g) == GActionMap(g)
+    @test GActionGroup(g) != a
+
+    @test Dict{GObject,Int}(a => 1)[ia] == 1
+    @test Dict{GObject,Int}(ia => 1)[a] == 1
+    @test length(Set{GObject}([a, ia, b])) == 2
+end
+
 @testset "GListStore" begin
 
 a=GObjects.G_.SimpleAction_new("do-something",nothing)

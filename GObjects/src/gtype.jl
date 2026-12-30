@@ -93,6 +93,17 @@ macro Giface(iname, lib, callname)
     Base.remove_linenums!(ex)
 end
 
+# Returns the object that an interface wrapper such as `GAction(object)` refers to.
+wrapped_object(x::GObject) = x
+wrapped_object(x::GInterface) = wrapped_object(getfield(x, :gc))
+
+# An interface wrapper is equal to its object. These methods must not use `handle`: it is set to
+# NULL when an object is destroyed, and the hash of an object must never change.
+Base.:(==)(x::GInterface, y::GInterface) = wrapped_object(x) === wrapped_object(y)
+Base.:(==)(x::GInterface, y::GObject) = wrapped_object(x) === y
+Base.:(==)(x::GObject, y::GInterface) = x === wrapped_object(y)
+Base.hash(x::GInterface, h::UInt) = hash(wrapped_object(x), h)
+
 """
     g_type(x)
 
