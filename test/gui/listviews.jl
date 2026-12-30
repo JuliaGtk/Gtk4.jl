@@ -22,6 +22,12 @@ push!(slist, "Mango")
 @test slist[2]=="Orange"
 @test slist[end]=="Mango"
 @test collect(slist) isa Vector{String}
+@test_throws BoundsError slist[0]
+@test_throws BoundsError slist[5]
+@test_throws BoundsError deleteat!(slist, 0)
+@test_throws BoundsError deleteat!(slist, 5)
+@test_throws BoundsError slist0[1]
+@test length(slist) == 4
 
 l = [s for s in model]
 @test length(l) == 4

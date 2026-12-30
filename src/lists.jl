@@ -28,13 +28,20 @@ and holds an array of strings.
 """
 GtkStringList() = G_.StringList_new(nothing)
 push!(sl::GtkStringList, str) = (G_.append(sl, str); sl)
-deleteat!(sl::GtkStringList, i::Integer) = (G_.remove(sl, i-1); sl)
+function deleteat!(sl::GtkStringList, i::Integer)
+    1 <= i <= length(sl) || throw(BoundsError(sl, i))
+    G_.remove(sl, i-1)
+    sl
+end
 empty!(sl::GtkStringList) = (G_.splice(sl, 0, length(sl), nothing); sl)
 length(sl::GtkStringList) = length(GListModel(sl))
 Base.keys(sl::GtkStringList) = Base.OneTo(length(sl))
 Base.lastindex(sl::GtkStringList) = length(sl)
 iterate(ls::GtkStringList, i=0) = (i==length(ls) ? nothing : (getindex(ls, i+1),i+1))
-getindex(sl::GtkStringList, i::Integer) = G_.get_string(sl, i - 1)
+function getindex(sl::GtkStringList, i::Integer)
+    1 <= i <= length(sl) || throw(BoundsError(sl, i))
+    G_.get_string(sl, i - 1)
+end
 eltype(::Type{<:GtkStringList}) = String
 getindex(sl::GtkStringList, bs::GtkBitset) = [sl[i] for i in bs]
 

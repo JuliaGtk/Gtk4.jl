@@ -73,7 +73,7 @@ These operations used to print a warning at most. They now throw an `ArgumentErr
   * setting a property that is read-only, that can only be set when the object is constructed, or that has a type `value` cannot be converted to.
   * using `on_notify`, or connecting to "notify::property", with a property that the object does not have.
 
-Using an index that is out of range with a `GListStore`, `GListModel`, or `GList` now throws a `BoundsError`. Getting an element of a `GListStore` or `GListModel` used to return `nothing`, so replace code like `model[i] === nothing` with a comparison of `i` and `length(model)`.
+Using an index that is out of range with a `GListStore`, `GListModel`, `GtkStringList`, or `GList` now throws a `BoundsError`. Getting an element of a `GListStore`, `GListModel`, or `GtkStringList` used to return `nothing`, so replace code like `model[i] === nothing` with a comparison of `i` and `length(model)`.
 
 ### `using Gtk4.GLib` makes fewer names available
 

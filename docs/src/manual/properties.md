@@ -45,9 +45,9 @@ julia> win = GtkWindow(; title="My title", visible=true)
 ```
 
 Information about a property, including a description, its GLib type and default
-value, can be found using `propertyinfo`:
+value, can be found using `GLib.propertyinfo`:
 ```julia
-julia> propertyinfo(win, :title)
+julia> GLib.propertyinfo(win, :title)
 Name: title
 GType name: gchararray
 Flags: Readable Writable
