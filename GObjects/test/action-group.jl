@@ -286,6 +286,11 @@ push!(l, GObjects.G_.SimpleAction_new("do-something",nothing))
 l2=[i for i in l]
 @test length(l2)==2
 
+@test eltype(l) === GObject
+@test collect(l) isa Vector{GObject}
+@test collect(GListModel(l)) isa Vector{GObject}
+@test length(collect(l)) == 2
+
 deleteat!(l,1)
 @test length(l)==1
 
@@ -362,6 +367,19 @@ for op in (<, <=, isless)
     @test_throws ArgumentError op(GVariant((1, 2)), GVariant((1, 3)))
 end
 
+end
+
+@testset "GListStore item type" begin
+    # GLib has not registered this type yet, and its name is not visible in `Main`
+    @test GObjects.g_type_from_name(:GPropertyAction) == 0
+    @test GListStore(GObjects.GPropertyAction) isa GListStore
+
+    for T in (GSimpleAction, GObjects.GSimpleActionLeaf, GObjects.GAction)
+        ls = GListStore(T)
+        push!(ls, GSimpleAction("a"))
+        @test length(ls) == 1
+    end
+    @test_throws ErrorException GListStore(Int)
 end
 
 @testset "GListStore invalid indices" begin

@@ -4,11 +4,20 @@
 Create a GListStore, which is an array of GObjects that implements the
 GListModel interface. The argument `t` can be a Julia type corresponding to a
 GObject type (such as `GSimpleAction`) or a symbol (such as `:GSimpleAction`).
+A symbol only works if the type has already been registered with GLib, which for
+many types happens when they are first used.
 """
 function GListStore(t)
     t = g_type_from_name(Symbol(t))
     t == 0 && error("Invalid GType")
     G_.ListStore_new(t)
+end
+
+function GListStore(::Type{T}) where T <: GObject
+    # `g_type` returns the parent's GType for a subclass that was registered from Julia, so look
+    # for a GType with the same name first.
+    t = g_type_from_name(nameof(T))
+    G_.ListStore_new(t == 0 ? g_type(T) : t)
 end
 
 push!(ls::GListStore, item) = (G_.append(ls, item); ls)
@@ -31,7 +40,7 @@ function getindex(ls::GListStore, i::Integer)
     G_.get_item(GListModel(ls), i - 1)
 end
 iterate(ls::GListStore, i=0) = (i==length(ls) ? nothing : (getindex(ls, i+1),i+1))
-eltype(::Type{GListStore}) = GObject
+eltype(::Type{<:GListStore}) = GObject
 Base.keys(lm::GListStore) = Base.OneTo(length(lm))
 Base.lastindex(lm::GListStore) = length(lm)
 
