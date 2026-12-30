@@ -17,7 +17,7 @@ end
     @test w.halign === Gtk4.Align_CENTER
     @test get_gtk_property(w, :halign, Gtk4.Align) === Gtk4.Align_CENTER
     @test w.halign == Integer(Gtk4.Align_CENTER)
-    @test Gtk4.Align(w.halign) === Gtk4.Align_CENTER
+    @test Gtk4.Align(Integer(w.halign)) === Gtk4.Align_CENTER
 
     # test Enum signal argument
     scale = GtkScale(:h, 0:10)

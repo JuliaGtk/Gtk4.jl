@@ -53,13 +53,16 @@ Handlers connected with explicit argument types, including those connected using
 
 Reading a property that holds an enum, as in `widget.halign`, now returns the enum type (here `Gtk4.Align`) instead of an integer. The same is true of the arguments of signal handlers connected using `signal_connect(f, object, signal)`.
 
-Most code does not need to be changed. Unlike flags, enums can still be compared with integers, so both `widget.halign == Gtk4.Align_CENTER` and `widget.halign == 3` work. Converting to the enum type, as in `Gtk4.Align(widget.halign)`, also still works.
+Most code does not need to be changed. Unlike flags, enums can still be compared with integers, so both `widget.halign == Gtk4.Align_CENTER` and `widget.halign == 3` work.
 
 However, an enum is not an `Integer`. Convert it using `Integer(widget.halign)` before using it as an array index or passing it to a function that requires an `Integer`. Enums are also printed differently, as `Align_CENTER` rather than `3`.
 
 As with flags, handlers connected with explicit argument types still receive integers.
 
-This change requires version 1.0 or later of the CEnum package.
+Two things depend on which version of the CEnum package is installed. Other packages in your environment may hold it at version 0.5, where they do not work:
+
+  * converting to the enum type, as in `Gtk4.Align(widget.halign)`. Remove the conversion, or use `Gtk4.Align(Integer(widget.halign))`, which works with any version.
+  * looking up an enum in a `Dict` or `Set` that contains integers. Use `Integer(widget.halign)` as the key instead.
 
 ### Invalid signal names, property names, and indices throw errors
 
