@@ -77,6 +77,9 @@ g_source_remove(id) = G_.source_remove(id)
 
 const g_main_running = Ref{Bool}(true)
 
+# The task most recently started by `start_main_loop`, which may have finished.
+global glib_main_task::Union{Task,Nothing} = nothing
+
 function iterate_loop(t)
     if !g_main_running[]
         close(t)
@@ -106,8 +109,10 @@ end
     start_main_loop(wait=false)
 
 If the default GLib main event loop is not already running, start a Julia task
-that runs it. Returns the task. If `wait` is true, it will block until the
-main loop starts running.
+that runs it. If `wait` is true, it will block until the main loop starts running.
+
+Returns the task that runs the loop, or `nothing` if the loop is being run by something
+else, such as the `run` method of a `GApplication`.
 
 See also [`stop_main_loop`](@ref).
 """
@@ -129,7 +134,8 @@ function start_main_loop(wait=false)
             end
         end
     end
-    glib_main_task
+    task = glib_main_task
+    task === nothing || istaskdone(task) ? nothing : task
 end
 
 """

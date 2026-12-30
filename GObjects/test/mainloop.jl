@@ -2,7 +2,26 @@ using GObjects, Test
 
 @testset "mainloop" begin
 
-GObjects.start_main_loop(true)
+task = GObjects.start_main_loop(true)
+@test task isa Task
+@test GObjects.start_main_loop() === task
+
+# in a loop that was not started by `start_main_loop` there is no task to return
+GObjects.pause_main_loop() do
+    result = Ref{Any}(missing)
+    g_timeout_add(1) do
+        result[] = GObjects.start_main_loop()
+        false
+    end
+    GObjects.g_sigatom() do
+        t = time()
+        while result[] === missing && time() - t < 10
+            ccall((:g_main_context_iteration, GObjects.libglib), Cint, (Ptr{Cvoid}, Cint), C_NULL, true)
+        end
+    end
+    @test result[] === nothing
+end
+@test GObjects.is_loop_running()
 
 x = Ref{Int}(1)
 
