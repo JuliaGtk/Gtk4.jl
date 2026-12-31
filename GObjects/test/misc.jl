@@ -51,3 +51,31 @@ end
     ba = GObjects.G_.byte_array_new()
     @test GObjects.get_length(ba) == 0
 end
+
+@testset "collected objects leave the preserve table" begin
+    before = length(GObjects.gc_preserve_glib)
+    for _ in 1:1000
+        GSimpleAction("temporary")
+    end
+    GC.gc()
+    GObjects.run_delayed_finalizers()
+    @test length(GObjects.gc_preserve_glib) <= before + 10
+end
+
+@testset "objects looked up again can be collected" begin
+    refcount(o) = unsafe_load(Ptr{Cuint}(o.handle + sizeof(Ptr{Cvoid})))
+    GSimpleAction("first")  # registers the type used by the list store
+    store = GListStore(:GSimpleAction)
+    before = length(GObjects.gc_preserve_glib)
+    @noinline fill_store(store) = for _ in 1:100; push!(store, GSimpleAction("held")); end
+    fill_store(store)
+    GC.gc()
+    GObjects.run_delayed_finalizers()
+    @test refcount(store[1]) == refcount(store[1])
+    empty!(store)
+    for _ in 1:3
+        GC.gc()
+        GObjects.run_delayed_finalizers()
+    end
+    @test length(GObjects.gc_preserve_glib) <= before + 10
+end
