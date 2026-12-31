@@ -411,18 +411,21 @@ end
 function glib_ref_sink(x::Ptr{GObject})
     ccall((:g_object_ref_sink, libgobject), Nothing, (Ptr{GObject},), x)
 end
-# Dict/Set key holding a GObject strongly. Base's Dict and Set methods specialize
-# on the concrete key type, so keying on this one type (instead of on each GObject
-# leaf type) lets them compile once.
+# Dict/Set key referring to a GObject either strongly or through a WeakRef. A single
+# concrete key type, hashed by object identity, keeps Dict operations free of dynamic
+# dispatch and lets them compile once for all GObject leaf types.
 struct GObjectKey
-    x::GObject
+    ref::Union{GObject, WeakRef}
 end
-Base.hash(k::GObjectKey, h::UInt) = hash(k.x, h)
-Base.isequal(a::GObjectKey, b::GObjectKey) = a.x === b.x
-Base.isequal(k::GObjectKey, w::WeakRef) = k.x === w.value
+function key_target(k::GObjectKey)
+    r = k.ref
+    r isa WeakRef ? r.value : r
+end
+Base.hash(k::GObjectKey, h::UInt) = hash(objectid(key_target(k)), h)
+Base.isequal(a::GObjectKey, b::GObjectKey) = key_target(a) === key_target(b)
+is_cleared(k::GObjectKey) = key_target(k) === nothing
 
-# Keys are WeakRef (weak reference) or GObjectKey (strong reference); look up with GObjectKey.
-const gc_preserve_glib = Dict{Union{WeakRef, GObjectKey}, Bool}() # glib objects
+const gc_preserve_glib = Dict{GObjectKey, Bool}() # glib objects; the value is true for strong keys
 const gc_preserve_glib_lock = Ref(false) # to satisfy this lock, must never decrement a ref counter while it is held
 const await_lock = ReentrantLock()
 const topfinalizer = Ref(true) # keep recursion to a minimum by only iterating from the top
@@ -462,7 +465,7 @@ Base.@nospecializeinfer function addref(@nospecialize(x::GObject))
     # internal helper function
     finalizer(delref, x)
     if !haskey(gc_preserve_glib, GObjectKey(x))
-        gc_preserve_glib[WeakRef(x)] = false # record the existence of the object, but allow the finalizer
+        gc_preserve_glib[GObjectKey(WeakRef(x))] = false # record the existence of the object, but allow the finalizer
     end
     nothing
 end
@@ -474,25 +477,26 @@ function gobject_maybe_sink(handle,owns::Bool)
 end
 Base.@nospecializeinfer function gobject_ref(@nospecialize(x::GObject))
     gc_preserve_glib_lock[] = true
+    handle = getfield(x, :handle)::Ptr{GObject}
     strong = get(gc_preserve_glib, GObjectKey(x), nothing)
     if strong === nothing
         if ccall((:g_object_get_qdata, libgobject), Ptr{Cvoid},
-                 (Ptr{GObject}, UInt32), x, jlref_quark::UInt32) != C_NULL
+                 (Ptr{GObject}, UInt32), handle, jlref_quark::UInt32) != C_NULL
             # have set up metadata for this before, but its weakref has been cleared. restore the ref.
             @lock await_lock delete!(await_finalize, GObjectKey(x))
             finalizer(delref, x)
-            gc_preserve_glib[WeakRef(x)] = false # record the existence of the object, but allow the finalizer
+            gc_preserve_glib[GObjectKey(WeakRef(x))] = false # record the existence of the object, but allow the finalizer
         else
             # we haven't seen this before, setup the metadata
             deref = @cfunction(gc_unref, Nothing, (Ref{GObject},))
             ccall((:g_object_set_qdata_full, libgobject), Nothing,
-                  (Ptr{GObject}, UInt32, Any, Ptr{Nothing}), x, jlref_quark::UInt32, x,
+                  (Ptr{GObject}, UInt32, Any, Ptr{Nothing}), handle, jlref_quark::UInt32, x,
                   deref) # add a circular reference to the Julia object in the GObject
             addref(Ref{GObject}(x)[])
         end
     elseif strong
         # oops, we previously deleted the link, but now it's back
-        glib_ref(getfield(x,:handle))
+        glib_ref(handle)
         addref(Ref{GObject}(x)[])
     else
         # already gc-protected, nothing to do
@@ -510,12 +514,12 @@ function run_delayed_finalizers()
     if !isempty(await_finalize) # only do this once when we're doing GC stuff
         # prevents empty WeakRefs from filling gc_preserve_glib
         gc_preserve_glib_lock[] = true
-        filter!(x->!(isa(x.first,WeakRef) && x.first.value === nothing),gc_preserve_glib)
+        filter!(x->!is_cleared(x.first), gc_preserve_glib)
         gc_preserve_glib_lock[] = false
     end
     @lock await_lock begin
         while !isempty(await_finalize)
-            finalize_gc_unref(pop!(await_finalize).x)
+            finalize_gc_unref(pop!(await_finalize).ref)
         end
     end
     topfinalizer[] = true
@@ -559,7 +563,7 @@ function gobject_move_ref(new::GObject, old::GObject)
     gc_ref(new)
     # replace weak with strong reference
     gc_preserve_glib_lock[] = true
-    filter!(x->!(isa(x.first,WeakRef) && x.first.value == new), gc_preserve_glib)
+    delete!(gc_preserve_glib, GObjectKey(new))
     gc_preserve_glib[GObjectKey(new)] = true
     gc_preserve_glib_lock[] = false
     glib_unref(h)
