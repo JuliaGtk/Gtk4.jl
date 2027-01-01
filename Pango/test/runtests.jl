@@ -107,6 +107,36 @@ end
     c[fd2]
 end
 
+@testset "font description equality" begin
+    a = PangoFontDescription("Sans Bold 12")
+    b = PangoFontDescription("sans bold 12")
+    @test a !== b
+    @test a == b
+    @test isequal(a, b)
+    @test hash(a) == hash(b)
+    @test hash(a, UInt(1)) == hash(b, UInt(1))
+    @test hash(a, UInt(1)) != hash(a, UInt(2))
+
+    d = Dict(a => 1)
+    @test d[b] == 1
+    d[b] = 2
+    @test length(d) == 1
+    @test length(unique([a, b])) == 1
+
+    for str in ("Sans 12", "Sans Bold 13", "Serif Bold 12", "Sans Bold Italic 12")
+        other = PangoFontDescription(str)
+        @test a != other
+        @test !haskey(d, other)
+    end
+
+    unset = PangoFontDescription()
+    default = PangoFontDescription()
+    Pango.weight(default, Pango.Weight_NORMAL)
+    @test Pango.G_.get_set_fields(unset) != Pango.G_.get_set_fields(default)
+    @test unset == default
+    @test hash(unset) == hash(default)
+end
+
 @testset "accessors" begin
     for name in (:set_fields, :family_static, :features_static, :variations_static,
                  :lines, :lines_readonly, :log_attrs, :log_attrs_readonly)

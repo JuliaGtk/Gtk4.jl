@@ -116,6 +116,18 @@ PangoFontDescription(s::AbstractString) = G_.font_description_from_string(s)
 Base.show(io::IO, pfd::PangoFontDescription) = print(io, "PangoFontDescription(\"" * G_.to_string(pfd) * "\")")
 
 """
+    ==(a::PangoFontDescription, b::PangoFontDescription)
+
+Return `true` if `a` and `b` describe the same font. Family names are compared ignoring case,
+and a field that is not set is equal to one set to its default value.
+
+`hash` is consistent with `==`, so a font description can be used as a `Dict` key. Do not
+modify a font description while it is used as a key.
+"""
+Base.:(==)(a::PangoFontDescription, b::PangoFontDescription) = G_.equal(a, b)
+Base.hash(fd::PangoFontDescription, h::UInt) = hash(G_.hash(fd), hash(:PangoFontDescription, h))
+
+"""
     Pango.font_size(fd::PangoFontDescription)
     Pango.font_size(fd::PangoFontDescription, n::Integer)
 
