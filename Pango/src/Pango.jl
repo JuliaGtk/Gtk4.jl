@@ -109,6 +109,26 @@ Base.show(io::IO, pfd::PangoFontDescription) = print(io, "PangoFontDescription(\
 
 PangoLayout(cr::cairoContext) = G_.create_layout(cr)
 
+"""
+    Pango.text(layout::PangoLayout)
+    Pango.text(layout::PangoLayout, str::AbstractString)
+
+Get or set the text of `layout`. The text is plain: markup in `str` is not interpreted.
+Attributes already set on `layout` are kept.
+"""
+text(layout::PangoLayout, str::AbstractString) = G_.set_text(layout, str, -1)
+
+"""
+    Pango.show_layout(cr::cairoContext, layout::PangoLayout)
+
+Draw `layout` on `cr`, with the top-left corner of the layout at the current point and
+using the current source. The current point is not changed.
+
+If the transformation or target surface of `cr` was changed after `layout` was created from
+it, call `Pango.G_.update_layout(cr, layout)` before drawing.
+"""
+show_layout(cr::cairoContext, layout::PangoLayout) = G_.show_layout(cr, layout)
+
 PangoContext(fm::PangoFontMap) = G_.create_context(fm)
 getindex(pc::PangoContext, fd::PangoFontDescription) = G_.load_font(pc, fd)
 
