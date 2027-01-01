@@ -138,6 +138,17 @@ GObjects.start_main_loop(true)
 
 end
 
+@testset "GApplication constructor" begin
+    flags(app) = GObjects.G_.get_flags(app)
+    NON_UNIQUE = GObjects.ApplicationFlags_NON_UNIQUE
+    HANDLES_OPEN = GObjects.ApplicationFlags_HANDLES_OPEN
+    @test flags(GApplication()) == GObjects.ApplicationFlags_FLAGS_NONE
+    @test flags(GApplication("julia.gobjects.flags")) == GObjects.ApplicationFlags_FLAGS_NONE
+    app = GApplication("julia.gobjects.flags", NON_UNIQUE | HANDLES_OPEN)
+    @test flags(app) == NON_UNIQUE | HANDLES_OPEN
+    @test GObjects.G_.get_application_id(app) == "julia.gobjects.flags"
+end
+
 @testset "main loop run by an application" begin
 
 function run_app(before)
