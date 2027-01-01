@@ -109,6 +109,98 @@ GObjects.free_element(::Type{_PangoItem}, x::Ptr) =
 GObjects.free_element(::Type{_PangoGlyphItem}, x::Ptr) =
     ccall(("pango_glyph_item_free", libpango), Nothing, (Ptr{_PangoGlyphItem},), x)
 
+# The `public` keyword is a syntax error in Julia 1.10.
+if VERSION >= v"1.11"
+    # functions, including accessors for layouts, lines, contexts, and font descriptions, families and faces
+    eval(Expr(:public, :G_, :Cairo, :SCALE,
+        :default_font_map, :font_size, :lines, :markup, :runs, :show_layout, :text,
+        :absolute_size, :alignment, :attributes, :auto_dir, :base_dir, :base_gravity, :baseline,
+        :character_count, :color, :context, :ellipsize, :extents, :face_name, :family, :features,
+        :font_description, :font_map, :gravity, :gravity_hint, :height, :indent, :justify,
+        :justify_last_line, :language, :line_count, :line_spacing, :matrix, :name, :pixel_extents,
+        :pixel_size, :round_glyph_positions, :single_paragraph_mode, :size_is_absolute, :spacing,
+        :start_index, :stretch, :style, :tabs, :unknown_glyphs_count, :variant, :variations,
+        :weight, :width, :wrap))
+    # enums used by those accessors
+    for T in (Alignment, Direction, EllipsizeMode, FontColor, Gravity, GravityHint, Stretch, Style,
+              Variant, Weight, Width, WrapMode)
+        eval(Expr(:public, nameof(T), Symbol.(instances(T))...))
+    end
+end
+
+"""
+    PangoContext(fm::PangoFontMap)
+
+Create a context, which holds the settings shared by the layouts made from it, such as the font
+map, the default font and the language.
+
+`context[fd::PangoFontDescription]` loads the font that is the closest match to `fd`, or returns
+`nothing` if there is none.
+
+See also [`Pango.default_font_map`](@ref).
+"""
+PangoContext
+
+"""
+    PangoLayout(context::PangoContext)
+    PangoLayout(cr::cairoContext)
+
+Create an empty layout, which arranges text into lines. Set its contents with
+[`Pango.text`](@ref) or [`Pango.markup`](@ref), measure it with `size` or [`Pango.lines`](@ref),
+and draw it with [`Pango.show_layout`](@ref).
+
+A layout created from a `cairoContext` uses the default font map, with the resolution and
+transformation of `cr`.
+
+Other properties, such as `font_description`, `width`, `alignment` and `wrap`, have functions of the
+same name: `Pango.width(layout)` returns the width and `Pango.width(layout, w)` sets it. Widths and
+heights are in Pango units, which are 1/1024 of a device unit.
+
+# Examples
+
+```julia
+layout = PangoLayout(PangoContext(Pango.default_font_map()))
+Pango.font_description(layout, PangoFontDescription("Sans 12"))
+Pango.width(layout, 200 * Pango.SCALE)
+Pango.text(layout, "Some text to wrap")
+```
+"""
+PangoLayout
+
+"""
+    PangoFontDescription()
+    PangoFontDescription(str::AbstractString)
+
+Describe a font by its family, style, weight, size and other properties. Properties that are not
+given are left unset.
+
+`str` has the form `"[FAMILY-LIST] [STYLE-OPTIONS] [SIZE]"`, for example `"Sans Bold Italic 12"`,
+with the size in points. Words that are not recognized as options are taken to be part of the
+family name, so no error is thrown for a misspelled option. See the
+[Pango documentation](https://docs.gtk.org/Pango/type_func.FontDescription.from_string.html) for
+the full syntax.
+
+Properties such as `family`, `style` and `weight` have functions of the same name:
+`Pango.weight(fd)` returns the weight and `Pango.weight(fd, w)` sets it. For the size, see
+[`Pango.font_size`](@ref).
+"""
+PangoFontDescription
+
+"""
+    Pango.default_font_map()
+
+Return the default `PangoFontMap`, which gives access to the fonts installed on the system.
+
+A font map is a collection of font families (`PangoFontFamily`), and a family is a collection of
+font faces (`PangoFontFace`). Both can be indexed and iterated over.
+
+# Examples
+
+```julia
+fm = Pango.default_font_map()
+[Pango.name(family) for family in fm]
+```
+"""
 default_font_map() = G_.font_map_get_default()
 length(fm::PangoFontMap) = length(GListModel(fm))
 getindex(fm::PangoFontMap, i::Integer) = getindex(GListModel(fm),i)

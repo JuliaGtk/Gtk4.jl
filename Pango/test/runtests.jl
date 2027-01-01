@@ -296,6 +296,22 @@ end
     @test !hasmethod(size, Tuple{PangoTabArray})
 end
 
+@testset "public names" begin
+    if VERSION >= v"1.11"
+        public = filter(n -> Base.ispublic(Pango, n), names(Pango))
+        @test all(n -> isdefined(Pango, n), public)
+        for name in (:text, :width, :SCALE, :Alignment, :Alignment_CENTER)
+            @test name in public
+            @test !Base.isexported(Pango, name)
+        end
+    end
+    docs = Base.Docs.meta(Pango)
+    for name in (:PangoContext, :PangoLayout, :PangoFontDescription, :default_font_map, :font_size,
+                 :lines, :markup, :runs, :show_layout, :text)
+        @test haskey(docs, Base.Docs.Binding(Pango, name))
+    end
+end
+
 @testset "families" begin
 
     fm=Pango.default_font_map()
