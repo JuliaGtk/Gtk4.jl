@@ -1,5 +1,6 @@
 module PangoTestModule
 using Test, Pango
+using Pango.GObjects: signal_connect, signal_handler_disconnect
 using Pango.Cairo: cairoContext
 using Cairo_jll: libcairo
 
@@ -310,6 +311,29 @@ end
                  :lines, :markup, :runs, :show_layout, :text)
         @test haskey(docs, Base.Docs.Binding(Pango, name))
     end
+end
+
+@testset "GListModel methods in G_" begin
+    G_ = Pango.G_
+    fm = Pango.default_font_map()
+    @test G_.get_n_items(fm) == length(fm) > 0
+    @test G_.get_item(fm, 0) === fm[1]
+    @test G_.get_item(fm, length(fm)) === nothing
+    @test G_.get_item_type(fm) != 0
+
+    family = fm[1]
+    @test G_.get_n_items(family) == length(family) > 0
+    @test G_.get_item(family, 0) === family[1]
+    @test G_.get_item_type(family) != 0
+
+    changes = []
+    id = signal_connect(fm, "items-changed") do model, position, removed, added
+        push!(changes, (position, removed, added))
+        nothing
+    end
+    G_.items_changed(fm, 0, 0, 0)
+    signal_handler_disconnect(fm, id)
+    @test changes == [(0, 0, 0)]
 end
 
 @testset "families" begin

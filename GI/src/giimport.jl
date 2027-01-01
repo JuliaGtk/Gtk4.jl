@@ -1129,8 +1129,13 @@ function create_interface_method(info::GIFunctionInfo, obj::GIObjectInfo, libove
     ifacename = get_full_name(get_container(info))
     callargs[1] = :($ifacename($(callargs[1])))
     j_call = Expr(:call, name, jparams(jargsp)... )
+    # Methods for the GLib libraries are all in `GLib.G_`, which is a different module unless
+    # the object is from one of them too.
+    glib_namespaces = (:GLib, :GObject, :Gio)
+    in_glib(i) = Symbol(get_namespace(i)) in glib_namespaces
+    method = in_glib(info) && !in_glib(obj) ? :(GLib.G_.$name) : name
     blk = quote
-        $name($(callargs...))
+        $method($(callargs...))
     end
     Expr(:function, j_call, blk)
 end

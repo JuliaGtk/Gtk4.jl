@@ -29,6 +29,6 @@ struct_skiplist = GI.export_struct_exprs!(ns,path, "gdkpixbuf", struct_skiplist,
 object_method_skiplist=[:get_iter,:advance,:get_file_info_finish,:new_from_stream_async,:new_from_data,
                         :read_pixels,:save_to_callbackv]
 
-# The interface helpers would call methods for GIcon and GLoadableIcon that don't exist in GdkPixbufs.G_.
+# No interface helpers: the methods for GIcon and GLoadableIcon are in GObjects.G_.
 GI.export_methods!(ns,path,"gdkpixbuf"; object_method_skiplist = object_method_skiplist, struct_skiplist = struct_skiplist, interface_helpers = false)
 GI.export_functions!(ns,path,"gdkpixbuf")

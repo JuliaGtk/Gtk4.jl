@@ -90,6 +90,12 @@ end
 h = helpers(interface_method_skiplist = [:hash])
 @test !isempty(h)
 @test !any(contains("hash(GIcon(instance))"), h)
+@test !any(contains("GLib.G_"), h)
+
+# the methods of an interface from GLib are in a different module
+ns=GI.GINamespace(:Pango,"1.0")
+get_item = only(filter(m -> GI.get_name(m) === :get_item, GI.get_methods(GI.GINamespace(:Gio,"2.0")[:ListModel])))
+@test occursin("GLib.G_.get_item(GListModel(instance), _position)", string(GI.create_interface_method(get_item, ns[:FontMap])))
 
 end
 
