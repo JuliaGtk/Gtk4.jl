@@ -6,7 +6,7 @@ using PrecompileTools
 export hdf5view
 
 const rprogbar = Ref{GtkProgressBarLeaf}()
-const rcontext_menu = Ref{GMenuLeaf}()
+const rcontext_menu = Ref{GLib.GMenuLeaf}()
 
 # This is really just a toy at this point, but it is a less trivial example of
 # using a ListView to show a tree and it uses a second thread to keep the UI

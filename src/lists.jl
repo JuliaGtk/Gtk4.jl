@@ -1,11 +1,10 @@
 ## GtkComboBox
 
-GtkComboBoxText(with_entry::Bool) =
-    if with_entry
-        G_.ComboBoxText_new_with_entry()
-    else
-        G_.ComboBoxText_new()
-    end
+function GtkComboBoxText(with_entry::Bool; kwargs...)
+    cb = with_entry ? G_.ComboBoxText_new_with_entry() : G_.ComboBoxText_new()
+    GObjects.setproperties!(cb; kwargs...)
+    cb
+end
 push!(cb::GtkComboBoxText, text::AbstractString) = (G_.append_text(cb, text); cb)
 pushfirst!(cb::GtkComboBoxText, text::AbstractString) = (G_.prepend_text(cb, text); cb)
 insert!(cb::GtkComboBoxText, i::Integer, text::AbstractString) = (G_.insert_text(cb, i - 1, text); cb)
@@ -28,14 +27,21 @@ and holds an array of strings.
 """
 GtkStringList() = G_.StringList_new(nothing)
 push!(sl::GtkStringList, str) = (G_.append(sl, str); sl)
-deleteat!(sl::GtkStringList, i::Integer) = (G_.remove(sl, i-1); sl)
+function deleteat!(sl::GtkStringList, i::Integer)
+    1 <= i <= length(sl) || throw(BoundsError(sl, i))
+    G_.remove(sl, i-1)
+    sl
+end
 empty!(sl::GtkStringList) = (G_.splice(sl, 0, length(sl), nothing); sl)
 length(sl::GtkStringList) = length(GListModel(sl))
 Base.keys(sl::GtkStringList) = Base.OneTo(length(sl))
 Base.lastindex(sl::GtkStringList) = length(sl)
 iterate(ls::GtkStringList, i=0) = (i==length(ls) ? nothing : (getindex(ls, i+1),i+1))
-getindex(sl::GtkStringList, i::Integer) = G_.get_string(sl, i - 1)
-eltype(::Type{GtkStringList}) = String
+function getindex(sl::GtkStringList, i::Integer)
+    1 <= i <= length(sl) || throw(BoundsError(sl, i))
+    G_.get_string(sl, i - 1)
+end
+eltype(::Type{<:GtkStringList}) = String
 getindex(sl::GtkStringList, bs::GtkBitset) = [sl[i] for i in bs]
 
 function show(io::IO, sl::GtkStringList)
@@ -91,7 +97,7 @@ GObject properties.
 """
 function GtkDropDown(a::AbstractArray; kwargs...)
     dd = G_.DropDown_new_from_strings(string.(collect(a)))
-    GLib.setproperties!(dd; kwargs...)
+    GObjects.setproperties!(dd; kwargs...)
     dd
 end
 """
@@ -193,8 +199,8 @@ getindex(trl::GtkTreeListRow, pos) = G_.get_child_row(trl, pos - 1)
 function GtkTreeListModel(root, passthrough, autoexpand, create_func)
     rootlm = GListModel(root)
     create_cfunc = @cfunction(GtkTreeListModelCreateModelFunc, Ptr{GObject}, (Ptr{GObject},Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(create_func)
-    GLib.glib_ref(rootlm)
+    ref, deref = GObjects.gc_ref_closure(create_func)
+    GObjects.glib_ref(rootlm)
     ret = ccall(("gtk_tree_list_model_new", libgtk4), Ptr{GObject}, (Ptr{GObject}, Cint, Cint, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), rootlm, passthrough, autoexpand, create_cfunc, ref, deref)
     GtkTreeListModelLeaf(ret, true)
 end
@@ -224,20 +230,20 @@ function CompareDataFunc(a, b, user_data)
 end
 
 ## GtkListBox
-setindex!(lb::GtkListBox, w::GtkWidget, i::Integer) = (G_.insert(lb, w, i - 1); lb[i])
+setindex!(lb::GtkListBox, @nospecialize(w::GtkWidget), i::Integer) = (G_.insert(lb, w, i - 1); lb[i])
 getindex(lb::GtkListBox, i::Integer) = G_.get_row_at_index(lb, i - 1)
 
-push!(lb::GtkListBox, w::GtkWidget) = (G_.append(lb, w); lb)
-pushfirst!(lb::GtkListBox, w::GtkWidget) = (G_.prepend(lb, w); lb)
-insert!(lb::GtkListBox, i::Integer, w::GtkWidget) = (G_.insert(lb, w, i - 1); lb)
+push!(lb::GtkListBox, @nospecialize(w::GtkWidget)) = (G_.append(lb, w); lb)
+pushfirst!(lb::GtkListBox, @nospecialize(w::GtkWidget)) = (G_.prepend(lb, w); lb)
+insert!(lb::GtkListBox, i::Integer, @nospecialize(w::GtkWidget)) = (G_.insert(lb, w, i - 1); lb)
 
 #empty!(lb::GtkListBox) = (ccall(("gtk_list_box_remove_all", libgtk4), Nothing, (Ptr{GObject},), lb); lb)
 
-delete!(lb::GtkListBox, w::GtkWidget) = (G_.remove(lb, w); lb)
+delete!(lb::GtkListBox, @nospecialize(w::GtkWidget)) = (G_.remove(lb, w); lb)
 
 function set_filter_func(lb::GtkListBox, match::Function)
     cfunc = @cfunction(GtkListBoxFilterFunc, Cint, (Ptr{GObject}, Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(match)
+    ref, deref = GObjects.gc_ref_closure(match)
     ccall(("gtk_list_box_set_filter_func", libgtk4), Nothing, (Ptr{GObject}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), lb, cfunc, ref, deref)
     return nothing
 end
@@ -246,7 +252,7 @@ function set_filter_func(cf::GtkListBox, ::Nothing)
 end
 function set_sort_func(cf::GtkListBox, compare::Function)
     cfunc = @cfunction(CompareDataFunc, Cint, (Ptr{GObject}, Ptr{GObject}, Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(compare)
+    ref, deref = GObjects.gc_ref_closure(compare)
     ccall(("gtk_list_box_set_sort_func", libgtk4), Nothing, (Ptr{GObject}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), cf, cfunc, ref, deref)
 end
 function set_sort_func(cf::GtkListBox, ::Nothing)
@@ -254,18 +260,18 @@ function set_sort_func(cf::GtkListBox, ::Nothing)
 end
 
 ## GtkFlowBox
-setindex!(fb::GtkFlowBox, w::GtkWidget, i::Integer) = (G_.insert(fb, w, i - 1); fb[i])
+setindex!(fb::GtkFlowBox, @nospecialize(w::GtkWidget), i::Integer) = (G_.insert(fb, w, i - 1); fb[i])
 getindex(fb::GtkFlowBox, i::Integer) = G_.get_child_at_index(fb, i - 1)
 
-push!(fb::GtkFlowBox, w::GtkWidget) = (G_.append(fb, w); fb)
-pushfirst!(fb::GtkFlowBox, w::GtkWidget) = (G_.prepend(fb, w); fb)
-insert!(fb::GtkFlowBox, i::Integer, w::GtkWidget) = (G_.insert(fb, w, i - 1); fb)
+push!(fb::GtkFlowBox, @nospecialize(w::GtkWidget)) = (G_.append(fb, w); fb)
+pushfirst!(fb::GtkFlowBox, @nospecialize(w::GtkWidget)) = (G_.prepend(fb, w); fb)
+insert!(fb::GtkFlowBox, i::Integer, @nospecialize(w::GtkWidget)) = (G_.insert(fb, w, i - 1); fb)
 
-delete!(fb::GtkFlowBox, w::GtkWidget) = (G_.remove(fb, w); fb)
+delete!(fb::GtkFlowBox, @nospecialize(w::GtkWidget)) = (G_.remove(fb, w); fb)
 
 function set_filter_func(fb::GtkFlowBox, match::Function)
     cfunc = @cfunction(GtkFlowBoxFilterFunc, Cint, (Ptr{GObject}, Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(match)
+    ref, deref = GObjects.gc_ref_closure(match)
     ccall(("gtk_flow_box_set_filter_func", libgtk4), Nothing, (Ptr{GObject}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), fb, cfunc, ref, deref)
     return nothing
 end
@@ -274,7 +280,7 @@ function set_filter_func(cf::GtkFlowBox, ::Nothing)
 end
 function set_sort_func(cf::GtkFlowBox, compare::Function)
     cfunc = @cfunction(CompareDataFunc, Cint, (Ptr{GObject}, Ptr{GObject}, Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(compare)
+    ref, deref = GObjects.gc_ref_closure(compare)
     ccall(("gtk_flow_box_set_sort_func", libgtk4), Nothing, (Ptr{GObject}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), cf, cfunc, ref, deref)
 end
 function set_sort_func(cf::GtkFlowBox, ::Nothing)
@@ -285,14 +291,14 @@ end
 
 function GtkCustomFilter(match::Function)
     cfunc = @cfunction(GtkCustomFilterFunc, Cint, (Ptr{GObject},Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(match)
+    ref, deref = GObjects.gc_ref_closure(match)
     ret = ccall(("gtk_custom_filter_new", libgtk4), Ptr{GObject}, (Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), cfunc, ref, deref)
     GtkCustomFilterLeaf(ret, true)
 end
 
 function set_filter_func(cf::GtkCustomFilter, match::Function)
     cfunc = @cfunction(GtkCustomFilterFunc, Cint, (Ptr{GObject}, Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(match)
+    ref, deref = GObjects.gc_ref_closure(match)
     ccall(("gtk_custom_filter_set_filter_func", libgtk4), Nothing, (Ptr{GObject}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), cf, cfunc, ref, deref)
     return nothing
 end
@@ -306,14 +312,14 @@ changed(cf::GtkCustomFilter, _change = FilterChange_DIFFERENT) = G_.changed(cf, 
 
 function GtkCustomSorter(compare::Function)
     cfunc = @cfunction(CompareDataFunc, Cint, (Ptr{GObject}, Ptr{GObject}, Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(compare)
+    ref, deref = GObjects.gc_ref_closure(compare)
     ret = ccall(("gtk_custom_sorter_new", libgtk4), Ptr{GObject}, (Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), cfunc, ref, deref)
     GtkCustomSorterLeaf(ret, true)
 end
 
 function set_sort_func(cf::GtkCustomSorter, compare::Function)
     cfunc = @cfunction(CompareDataFunc, Cint, (Ptr{GObject}, Ptr{GObject}, Ref{Function}))
-    ref, deref = GLib.gc_ref_closure(compare)
+    ref, deref = GObjects.gc_ref_closure(compare)
     ccall(("gtk_custom_sorter_set_sort_func", libgtk4), Nothing, (Ptr{GObject}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}), cf, cfunc, ref, deref)
 end
 function set_sort_func(cf::GtkCustomSorter, ::Nothing)
@@ -375,19 +381,19 @@ function glib_unref(x::Ptr{GtkExpression})
 end
 
 function GtkConstantExpression(x)
-    t=GLib.g_type(typeof(x))
+    t=GObjects.g_type(typeof(x))
     t == 0 && error("Failed to look up the GType of $x")
     G_.GtkConstantExpression(gvalue(x))
 end
 
 function GtkPropertyExpression(typ::Type,name::AbstractString)
-    t=GLib.g_type(typ)
+    t=GObjects.g_type(typ)
     t == 0 && error("Failed to look up the GType of $x")
     G_.GtkPropertyExpression(t, nothing, name)
 end
 
 function evaluate(e::GtkExpression, this=nothing)
-    rgv=Ref(GLib.GValue())
+    rgv=Ref(GObjects.GValue())
     G_.evaluate(e, this, rgv)
-    rgv[Any]
+    GObjects.take_value!(rgv)
 end

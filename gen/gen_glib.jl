@@ -1,11 +1,11 @@
-using GI, EzXML
+using GI
 GI.prepend_search_path("/usr/lib64/girepository-1.0")
 
 printstyled("Generating constants for GLib, GObject, and Gio\n";bold=true)
 
 toplevel, exprs, exports = GI.output_exprs()
 
-path="../src/gen"
+path="../GObjects/src/gen"
 mkpath(path)
 
 ns = GINamespace(:GLib, "2.0")
@@ -19,9 +19,9 @@ const_exports = Expr(:export)
 const_skip = [:E,:LN2,:LN10,:LOG_2_BASE_10,:PI,:PI_2,:PI_4,:SQRT2]
 
 c = GI.all_const_exprs!(const_mod, const_exports, ns, skiplist=const_skip; incl_typeinit=false)
-dglib = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
+dglib = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
 GI.append_const_docs!(const_mod.args, "glib", dglib, c)
-push!(const_mod.args,const_exports)
+push!(const_mod.args,GI.public_expr(const_exports.args))
 
 push!(exprs, const_mod)
 
@@ -51,7 +51,12 @@ struct_skiplist=vcat(disguised, special, [:Cond,:HashTableIter,:Hook,
 callback_skiplist=[:LogWriterFunc]
 constructor_skiplist=[:new,:new_take,:new_from_unix_utc,:new_now_utc,:new_utc,:new_maybe,:new_from_unix_local_usec,:new_from_unix_utc_usec]
 
-GI.export_struct_exprs!(ns,path, "glib", struct_skiplist, import_as_opaque; doc_xml = dglib, constructor_skiplist = constructor_skiplist, output_object_cache_init = false, output_object_cache_define = false, output_boxed_types_def = false, callback_skiplist)
+# Types for low-level code are declared public but not exported.
+low_level = [:GDebugKey, :GLogField, :GOptionEntry, :GScannerConfig, :GSourceCallbackFuncs,
+             :GTestConfig]
+is_exported(name) = !in(name, low_level) && !occursin(r"^_|Leaf$|Like$", string(name))
+
+GI.export_struct_exprs!(ns,path, "glib", struct_skiplist, import_as_opaque; doc_xml = dglib, constructor_skiplist = constructor_skiplist, output_object_cache_init = false, output_object_cache_define = false, output_boxed_types_def = false, callback_skiplist, is_exported, export_callbacks = false)
 
 ## struct methods
 
@@ -96,7 +101,10 @@ skiplist=[:convert,:atomic_rc_box_release_full,:child_watch_add,:datalist_foreac
           :timeout_source_new,:timeout_source_new_seconds,:unix_fd_source_new,:async_queue_new,
           :unix_signal_source_new,:datalist_id_remove_multiple,:base64_encode_close,
           :base64_encode_step,:sequence_insert_before,:sequence_range_get_midpoint,
-          :list_push_allocator,:node_push_allocator,:slist_push_allocator,:sequence_foreach_range,:sequence_sort_changed,:sequence_sort_changed_iter]
+          :list_push_allocator,:node_push_allocator,:slist_push_allocator,:sequence_foreach_range,:sequence_sort_changed,:sequence_sort_changed_iter,
+          :unichar_fully_decompose, # the output is an array, but is annotated as a single character
+          :unichar_to_utf8, # writes into a buffer that the caller has to provide
+          :utf8_get_char_validated] # returns error codes that are not valid characters
 
 GI.all_functions!(exprs,ns,skiplist=skiplist,symbol_skiplist=symbols_handled, liboverride=:libglib)
 

@@ -1,20 +1,21 @@
 ## GtkButton
 
 """
-    GtkButton(w::GtkWidget)
+    GtkButton(w::GtkWidget; kwargs...)
 
-Create a `GtkButton` and add a widget `w` as its child.
+Create a `GtkButton` and add a widget `w` as its child. Keyword arguments set GObject
+properties.
 """
-function GtkButton(w::GtkWidget)
-    b = G_.Button_new()
+function GtkButton(@nospecialize(w::GtkWidget); kwargs...)
+    b = GtkButton(; kwargs...)
     G_.set_child(b,w)
     b
 end
 
 """
-    GtkButton(s::Symbol, str::AbstractString)
+    GtkButton(s::Symbol, str::AbstractString; kwargs...)
 
-Create and return a `GtkButton` widget.
+Create and return a `GtkButton` widget. Keyword arguments set GObject properties.
 
 If `s` is :label, create a button with a string label.
 
@@ -24,8 +25,8 @@ If `s` is :icon_name, create a button with an icon from the current icon theme.
 
 Related GTK functions: [`gtk_button_new_with_label`()]($(gtkdoc_method_url("gtk4","Button","new_with_label"))), [`gtk_button_new_with_mnemonic`()]($(gtkdoc_method_url("gtk4","Button","new_with_mnemonic"))), [`gtk_button_new_from_icon_name`()]($(gtkdoc_method_url("gtk4","Button","new_from_icon_name")))
 """
-function GtkButton(s::Symbol,str::AbstractString)
-    if s === :mnemonic
+function GtkButton(s::Symbol,str::AbstractString; kwargs...)
+    b = if s === :mnemonic
         G_.Button_new_with_mnemonic(str)
     elseif s === :icon_name
         G_.Button_new_from_icon_name(str)
@@ -34,6 +35,8 @@ function GtkButton(s::Symbol,str::AbstractString)
     else
         error("Symbol must be :mnemonic, :icon_name, or :label")
     end
+    GObjects.setproperties!(b; kwargs...)
+    b
 end
 
 function on_signal_clicked(@nospecialize(clicked_cb::Function), widget::GtkButton, vargs...)
@@ -62,15 +65,13 @@ active. The signal "toggled" can be used to set callbacks for when the toggle
 state changes. Keyword arguments allow you to set GObject properties.
 """ GtkToggleButton
 
-"""
+@doc """
     group(b::Union{GtkCheckButton,GtkToggleButton}, b2::Union{Nothing,GtkCheckButton,GtkToggleButton})
 
 Puts `b` into the same exclusivity group as `b2`, so that only one button in the
 group can be active at a time. Pass `nothing` for `b2` to remove `b` from its
 current group.
-"""
-group(cb::GtkCheckButton, cb2::Union{Nothing,GtkCheckButton}) = G_.set_group(cb, cb2)
-group(tb::GtkToggleButton, tb2::Union{Nothing,GtkToggleButton}) = G_.set_group(tb, tb2)
+""" group
 
 # GtkToggleButton is a subclass of GtkButton so "clicked" signal is also available for it
 # GtkCheckButton only has "toggled"
@@ -136,14 +137,12 @@ See also [`popup`](@ref).
 """
 popdown(b::GtkMenuButton) = G_.popdown(b)
 
-function GtkPopoverMenu(model::GMenu, nested::Bool = false)
-    if nested
-        G_.PopoverMenu_new_from_model_full(model, PopoverMenuFlags_Nested)
+function GtkPopoverMenu(model::GMenu, nested::Bool; kwargs...)
+    p = if nested
+        G_.PopoverMenu_new_from_model_full(model, PopoverMenuFlags_NESTED)
     else
         G_.PopoverMenu_new_from_model(model)
     end
+    GObjects.setproperties!(p; kwargs...)
+    p
 end
-
-GtkPopoverMenuBar(model::GMenu) = G_.PopoverMenuBar_new_from_model(model)
-
-menu_model(b::Union{GtkMenuButton,GtkPopoverMenu, GtkPopoverMenuBar}, model) = G_.set_menu_model(b, GMenuModel(model))

@@ -14,7 +14,7 @@ julia> title = win.title
 "New title"
 ```
 
-We can also use `set_gtk_property!` and `get_gtk_property!` to set or get GObject properties:
+We can also use `set_gtk_property!` and `get_gtk_property` to set or get GObject properties:
 ```julia
 julia> set_gtk_property!(win, :title, "New title")
 julia> get_gtk_property(win, :title)
@@ -45,9 +45,9 @@ julia> win = GtkWindow(; title="My title", visible=true)
 ```
 
 Information about a property, including a description, its GLib type and default
-value, can be found using `propertyinfo`:
+value, can be found using `GLib.propertyinfo`:
 ```julia
-julia> propertyinfo(win, :title)
+julia> GLib.propertyinfo(win, :title)
 Name: title
 GType name: gchararray
 Flags: Readable Writable

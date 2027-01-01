@@ -46,12 +46,19 @@ jobs:
           version: ${{ matrix.julia-version }}
           arch: ${{ matrix.julia-arch }}
       - uses: julia-actions/cache@v2
+      # Only GObjects is tested: the other packages depend on it, and it is not
+      # in the General registry. Remove both `project` inputs to test Gtk4.
       - uses: julia-actions/julia-buildpkg@latest
+        with:
+          project: GObjects
       - uses: julia-actions/julia-runtest@latest
         with:
+          project: GObjects
           prefix: ${{ matrix.prefix }}
 
   Documentation:
+    # The docs build loads Gtk4, which requires GObjects to be registered.
+    if: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

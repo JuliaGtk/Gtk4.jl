@@ -1,7 +1,14 @@
 module Graphene
 
-using ..GLib
-using Graphene_jll: Graphene_jll, libgraphene
+using GObjects
+using GObjects: GBoxed, GType
+const GLib = GObjects
+using ..Gtk4: register_g_type!, register_signals!, register_signal_types!
+@static if GObjects.libdir == ""
+    using Graphene_jll: Graphene_jll, libgraphene
+else
+    const libgraphene = joinpath(GObjects.libdir, "libgraphene-1.0.so")
+end
 
 import Base: convert, unsafe_convert
 
@@ -14,10 +21,13 @@ export _GrapheneRect, _GraphenePoint, _GrapheneMatrix, _GrapheneVec4, _GrapheneV
 
 module G_
 
-using Graphene_jll: Graphene_jll, libgraphene
-
-using ..GLib
+using GObjects
+using GObjects: Maybe, nothing_to_null
+const GLib = GObjects
 using ..Graphene
+using ..Graphene: libgraphene
+
+GObjects.import_enum_types(@__MODULE__, Graphene)
 
 include("gen/graphene_methods")
 #include("gen/graphene_functions")

@@ -1,11 +1,11 @@
-using GI, EzXML
+using GI
 GI.prepend_search_path("/usr/lib64/girepository-1.0")
 
 printstyled("Generating code for GdkPixbuf\n";bold=true)
 
 ns = GINamespace(:GdkPixbuf,"2.0")
-d = readxml("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
-path="../src/gen"
+d = GI.read_gir("/usr/share/gir-1.0/$(GI.ns_id(ns)).gir")
+path="../GdkPixbufs/src/gen"
 
 GI.export_consts!(ns, path, "gdkpixbuf", []; doc_prefix = "gdk-pixbuf", doc_xml = d, export_constants = false)
 
@@ -16,11 +16,19 @@ struct_skiplist=vcat(disguised,[:PixbufModule])
 
 first_list=[:PixbufModulePattern]
 
-obj_constructor_skiplist=[:new_from_resource,:new_with_mime_type,:new_from_resource_at_scale]
+# new_from_data doesn't keep the data alive: GdkPixbufs has its own constructor for arrays
+obj_constructor_skiplist=[:new_from_resource,:new_with_mime_type,:new_from_resource_at_scale,:new_from_data]
 
-struct_skiplist = GI.export_struct_exprs!(ns,path, "gdkpixbuf", struct_skiplist, []; doc_xml = d, object_constructor_skiplist = obj_constructor_skiplist, interface_skiplist = [:XdpProxyResolverIface], first_list = first_list, doc_prefix = "gdk-pixbuf")
+# callbacks used only by new_from_data and save_to_callbackv
+callback_skiplist=[:PixbufDestroyNotify,:PixbufSaveFunc]
 
-object_method_skiplist=[:get_iter,:advance,:get_file_info_finish,:new_from_stream_async]
+struct_skiplist = GI.export_struct_exprs!(ns,path, "gdkpixbuf", struct_skiplist, []; doc_xml = d, object_constructor_skiplist = obj_constructor_skiplist, interface_skiplist = [:XdpProxyResolverIface], first_list = first_list, callback_skiplist = callback_skiplist, doc_prefix = "gdk-pixbuf")
 
-GI.export_methods!(ns,path,"gdkpixbuf"; object_method_skiplist = object_method_skiplist, struct_skiplist = struct_skiplist)
+# read_pixels returns a pointer without a length, and save_to_bufferv and save_to_streamv cover
+# the uses of save_to_callbackv
+object_method_skiplist=[:get_iter,:advance,:get_file_info_finish,:new_from_stream_async,:new_from_data,
+                        :read_pixels,:save_to_callbackv]
+
+# No interface helpers: the methods for GIcon and GLoadableIcon are in GObjects.G_.
+GI.export_methods!(ns,path,"gdkpixbuf"; object_method_skiplist = object_method_skiplist, struct_skiplist = struct_skiplist, interface_helpers = false)
 GI.export_functions!(ns,path,"gdkpixbuf")

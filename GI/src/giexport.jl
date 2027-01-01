@@ -205,7 +205,7 @@ function all_callbacks!(exprs, exports, ns; callback_skiplist = [], exclude_depr
     nothing
 end
 
-function export_struct_exprs!(ns,path,prefix, struct_skiplist, import_as_opaque; doc_xml = nothing, doc_prefix = prefix, constructor_skiplist = [], first_list = [], output_boxed_cache_init = true, output_object_cache_init = true, output_object_cache_define = true, object_skiplist = [], object_constructor_skiplist = [], interface_skiplist = [], signal_skiplist = [], expr_init = nothing, output_gtype_wrapper_cache_def = false, output_boxed_types_def = true, output_callbacks = true, exclude_deprecated = true, doc_skiplist = [], callback_skiplist = [])
+function export_struct_exprs!(ns,path,prefix, struct_skiplist, import_as_opaque; doc_xml = nothing, doc_prefix = prefix, constructor_skiplist = [], first_list = [], output_boxed_cache_init = true, output_object_cache_init = true, output_object_cache_define = true, object_skiplist = [], object_constructor_skiplist = [], interface_skiplist = [], signal_skiplist = [], expr_init = nothing, output_gtype_wrapper_cache_def = false, output_boxed_types_def = true, output_callbacks = true, exclude_deprecated = true, doc_skiplist = [], callback_skiplist = [], is_exported = Returns(true), export_callbacks = true)
     toplevel, exprs, exports = GI.output_exprs()
 
     if output_boxed_types_def
@@ -230,10 +230,15 @@ function export_struct_exprs!(ns,path,prefix, struct_skiplist, import_as_opaque;
         push!(exprs,expr_init)
     end
     all_object_signals!(exprs, ns;skiplist=signal_skiplist,object_skiplist=object_skiplist, exclude_deprecated = exclude_deprecated)
+    public_names = filter(!is_exported, exports.args)
+    filter!(is_exported, exports.args)
     if output_callbacks
-        all_callbacks!(exprs, exports, ns; callback_skiplist, exclude_deprecated)
+        callbacks = export_callbacks ? exports : Expr(:export)
+        all_callbacks!(exprs, callbacks, ns; callback_skiplist, exclude_deprecated)
+        export_callbacks || append!(public_names, callbacks.args)
     end
-    push!(exprs,exports)
+    isempty(exports.args) || push!(exprs,exports)
+    isempty(public_names) || push!(exprs,public_expr(public_names))
     write_to_file(path,"$(prefix)_structs",toplevel)
     struct_skiplist
 end
@@ -336,7 +341,19 @@ function all_objects!(exprs,exports,ns;print_summary=true,handled=Symbol[],skipl
     loaded
 end
 
-function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[], liboverride=nothing, exclude_deprecated=true, interface_helpers=true)
+function is_implemented(m::GIFunctionInfo, liboverride)
+    try
+        create_method(m, liboverride)
+        true
+    catch e
+        isa(e, NotImplementedError) || rethrow()
+        false
+    end
+end
+
+# An interface helper calls the method generated for the interface, so there can't be one if that method is skipped
+# or not implemented. For interfaces in other namespaces, `interface_helper_skiplist` lists the missing methods.
+function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[], liboverride=nothing, exclude_deprecated=true, interface_helpers=true, interface_skiplist=Symbol[], interface_method_skiplist=Symbol[], interface_helper_skiplist=Symbol[])
     not_implemented=0
     skipped=0
     created=0
@@ -364,8 +381,13 @@ function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[]
         end
         if interface_helpers
             for i in get_interfaces(o)
+                # the skiplists are for interfaces in the namespace being exported
+                same_namespace = get_namespace(i) == get_namespace(o)
+                same_namespace && in(get_name(i), interface_skiplist) && continue
                 printstyled("$(get_name(i))\n"; color=:blue)
                 for m in get_methods(i)
+                    in(get_name(m), interface_helper_skiplist) && continue
+                    same_namespace && (in(get_name(m), interface_method_skiplist) || !is_implemented(m, liboverride)) && continue
                     printstyled("$(get_name(m))\n"; color=:green)
                     fun = create_interface_method(m, o, liboverride)
                     fun !== nothing && push!(exprs, fun)
@@ -430,11 +452,11 @@ function all_interface_methods!(exprs,ns;skiplist=Symbol[],interface_skiplist=Sy
     end
 end
 
-function export_methods!(ns,path,prefix;struct_method_skiplist = Symbol[], object_method_skiplist = Symbol[],interface_method_skiplist = Symbol[], struct_skiplist = Symbol[], interface_skiplist = Symbol[], object_skiplist = Symbol[], exclude_deprecated = true, interface_helpers = true)
+function export_methods!(ns,path,prefix;struct_method_skiplist = Symbol[], object_method_skiplist = Symbol[],interface_method_skiplist = Symbol[], struct_skiplist = Symbol[], interface_skiplist = Symbol[], object_skiplist = Symbol[], exclude_deprecated = true, interface_helpers = true, interface_helper_skiplist = Symbol[])
     toplevel, exprs, exports = GI.output_exprs()
 
     all_struct_methods!(exprs,ns, struct_skiplist = struct_skiplist, skiplist = struct_method_skiplist, exclude_deprecated = exclude_deprecated)
-    all_object_methods!(exprs,ns; skiplist = object_method_skiplist, object_skiplist = object_skiplist, exclude_deprecated = exclude_deprecated, interface_helpers)
+    all_object_methods!(exprs,ns; skiplist = object_method_skiplist, object_skiplist = object_skiplist, exclude_deprecated = exclude_deprecated, interface_helpers, interface_skiplist, interface_method_skiplist, interface_helper_skiplist)
     all_interface_methods!(exprs,ns; skiplist = interface_method_skiplist, interface_skiplist = interface_skiplist, exclude_deprecated = exclude_deprecated)
 
     write_to_file(path,"$(prefix)_methods",toplevel)
@@ -542,6 +564,17 @@ end
 
 write_consts_to_file(path,filename,toplevel)=write_consts_to_file(joinpath(path,filename),toplevel)
 
+# An expression that declares `names` public. The `public` keyword is a syntax error in Julia 1.10,
+# so the declaration has to be constructed and evaluated.
+function public_expr(names)
+    args = QuoteNode.(names)
+    unblock(quote
+        if VERSION >= v"1.11"
+            eval(Expr(:public, $(args...)))
+        end
+    end)
+end
+
 function output_exprs()
     block = Expr(:block)
     exprs = block.args
@@ -553,10 +586,5 @@ end
 isdisguised(c) = haskey(c,"disguised") && (c["disguised"] == "1")
 
 function read_disguised(d)
-    r = d.root
-    isnothing(r) && return Symbol[]
-    ns=EzXML.namespace(r)
-    all_recs=findall("//x:namespace/x:record",r, ["x"=>ns])
-    n=findall(isdisguised,all_recs)
-    [Symbol(ni["name"]) for ni in all_recs[n]]
+    [Symbol(r["name"]) for r in gir_items(d, "record") if isdisguised(r)]
 end

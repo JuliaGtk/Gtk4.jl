@@ -1,13 +1,14 @@
 @doc """
-    GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true)
+    GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true; kwargs...)
 
 Create an empty `GtkWindow` with a title. A default width and height can be provided with
 `w` and `h`.  If `resizable` is false, the window will have a fixed size `w` and `h`. If
-`show_window` is false, the window will be initially invisible.
+`show_window` is false, the window will be initially invisible. Keyword arguments set
+GObject properties.
 
 GTK docs: [`GtkWindow`]($(gtkdoc_struc_url("gtk4","Window")))
 """
-function GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true)
+function GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true; kwargs...)
     win = G_.Window_new()
     if title !== nothing
         G_.set_title(win, title)
@@ -18,15 +19,16 @@ function GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real 
         G_.set_resizable(win, false)
         G_.set_size_request(win, w, h)
     end
-    show_window && show(win)
+    GObjects.setproperties!(win; kwargs...)
+    show_window && get(kwargs, :visible, true) && show(win)
     win
 end
 
-function GtkWindow(widget::GtkWidget, args...)
-    w=GtkWindow(args...)
+function GtkWindow(@nospecialize(widget::GtkWidget), args...; kwargs...)
+    w=GtkWindow(args...; kwargs...)
     G_.set_child(w,widget)
     if isempty(args) # to avoid breaking too much code downstream, show by default
-        show(w)
+        get(kwargs, :visible, true) && show(w)
     end
     w
 end
@@ -147,19 +149,14 @@ Related GTK function: [`gtk_window_present_with_time`()]($(gtkdoc_method_url("gt
 present(win::GtkWindow) = G_.present(win)
 present(win::GtkWindow, timestamp) = G_.present_with_time(win, timestamp)
 
-push!(w::GtkWindow, widget::GtkWidget) = (G_.set_child(w, widget); w)
+push!(w::GtkWindow, @nospecialize(widget::GtkWidget)) = (G_.set_child(w, widget); w)
 
 # totally ugly hack to salvage this Gtk.jl legacy function for its original purpose
-function GLib.waitforsignal(obj::GtkWindow,signal)
+function GObjects.waitforsignal(obj::GtkWindow,signal)
     if signal === :close_request || signal == "close-request"
-        c = Condition()
-        signal_connect(obj, signal) do w
-            notify(c)
-            return false
-        end
-        wait(c)
+        GObjects._waitforsignal(obj, signal, false)
     else
-        invoke(GLib.waitforsignal, Tuple{GObject,Any}, obj, signal)
+        invoke(GObjects.waitforsignal, Tuple{GObject,Any}, obj, signal)
     end
 end
 
@@ -188,9 +185,9 @@ end
 
 ## GtkHeaderBar
 
-push!(hb::GtkHeaderBar, w::GtkWidget) = (G_.pack_end(hb, w); hb)
-pushfirst!(hb::GtkHeaderBar, w::GtkWidget) = (G_.pack_start(hb, w); hb)
-delete!(hb::GtkHeaderBar, w::GtkWidget) = (G_.remove(hb, w); hb)
+push!(hb::GtkHeaderBar, @nospecialize(w::GtkWidget)) = (G_.pack_end(hb, w); hb)
+pushfirst!(hb::GtkHeaderBar, @nospecialize(w::GtkWidget)) = (G_.pack_start(hb, w); hb)
+delete!(hb::GtkHeaderBar, @nospecialize(w::GtkWidget)) = (G_.remove(hb, w); hb)
 
 """
     ask_dialog(callback::Function, question::AbstractString, parent = nothing)
@@ -225,12 +222,12 @@ function ask_dialog(callback::Function, question::AbstractString, parent = nothi
     dlg = GtkAlertDialog(question; modal = modal)
     G_.set_buttons(dlg, [no_text, yes_text])
     
-    cancellable = GLib.cancel_after_delay(timeout)
+    cancellable = GObjects.cancel_after_delay(timeout)
     choose(dlg, parent, cancellable) do dlg, resobj
         res = try
             choose_finish(dlg, resobj)
         catch e
-            if !isa(e, GLib.GErrorException)
+            if !isa(e, GObjects.GErrorException)
                 rethrow(e)
             end
             0
@@ -273,14 +270,14 @@ function info_dialog(callback::Function, message::AbstractString, parent = nothi
         try
             choose_finish(dlg, resobj)
         catch e
-            if !isa(e, GLib.GErrorException)
+            if !isa(e, GObjects.GErrorException)
                 rethrow(e)
             end
         end
         callback()
     end
     
-    cancellable = GLib.cancel_after_delay(timeout)
+    cancellable = GObjects.cancel_after_delay(timeout)
     choose(cb, dlg, parent, cancellable)
     
     return dlg
@@ -366,7 +363,7 @@ function GtkFileChooserDialog(title::AbstractString, parent::Union{Nothing,GtkWi
                 (Ptr{UInt8}, Ptr{GObject}, Cint, Ptr{Nothing}),
                                    title, parent, action, C_NULL)
     w = convert(GtkFileChooserDialog, d)
-    GLib.setproperties!(w; kwargs...)
+    GObjects.setproperties!(w; kwargs...)
     for (k, v) in button_text_response
         push!(w, k, Integer(v))
     end
@@ -391,7 +388,7 @@ function GtkFileFilter(pattern::AbstractString, mimetype::AbstractString = ""; k
     else
         G_.add_pixbuf_formats(filt)
     end
-    GLib.setproperties!(filt; kwargs...)
+    GObjects.setproperties!(filt; kwargs...)
     return filt
 end
 
@@ -411,10 +408,10 @@ function selection(dlg::Union{GtkFileChooserDialog,GtkFileChooserNative}, respon
     if ResponseType(response_id) == ResponseType_ACCEPT
         if multiple
             filename_list = G_.get_files(dlgp)
-            sel = String[GLib.G_.get_path(GFile(f)) for f in GListModel(filename_list)]
+            sel = String[GObjects.G_.get_path(GFile(f)) for f in GListModel(filename_list)]
         else
             gfile = G_.get_file(dlgp)
-            sel = GLib.G_.get_path(GFile(gfile))
+            sel = GObjects.G_.get_path(GFile(gfile))
         end
     else
         if multiple
@@ -473,7 +470,7 @@ function open_dialog(callback::Function, title::AbstractString, parent = nothing
         makefilters!(dlgp, filters)
     end
     if start_folder != ""
-        curr = GLib.G_.file_new_for_path(start_folder)
+        curr = GObjects.G_.file_new_for_path(start_folder)
         G_.set_current_folder(dlgp, GFile(curr))
     end
 
@@ -530,14 +527,14 @@ function save_dialog(callback::Function, title::AbstractString, parent = nothing
       makefilters!(dlgp, filters)
   end
   if start_folder != ""
-      curr = GLib.G_.file_new_for_path(start_folder)
+      curr = GObjects.G_.file_new_for_path(start_folder)
       G_.set_current_folder(dlgp, GFile(curr))
   end
 
   function on_response(dlg, response_id)
       if ResponseType(response_id) == ResponseType_ACCEPT
           file = G_.get_file(dlgp)
-          sel = GLib.G_.get_path(GFile(file))
+          sel = GObjects.G_.get_path(GFile(file))
       else
           sel = ""
       end
@@ -593,7 +590,7 @@ function color_dialog(callback::Function, title::AbstractString, parent = nothin
         rgba = try
             G_.choose_rgba_finish(dlg, GAsyncResult(resobj))
         catch e
-            if !isa(e, GLib.GErrorException)
+            if !isa(e, GObjects.GErrorException)
                 rethrow(e)
             end
             nothing
@@ -601,7 +598,7 @@ function color_dialog(callback::Function, title::AbstractString, parent = nothin
         callback(rgba)
     end
 
-    cancellable = GLib.cancel_after_delay(timeout)
+    cancellable = GObjects.cancel_after_delay(timeout)
     G_.choose_rgba(dlg, parent, initial_color, cancellable, cb)
 
     return dlg
@@ -612,7 +609,7 @@ end
 function GtkAlertDialog(message::AbstractString; kwargs...)
     ptr = ccall((:gtk_alert_dialog_new, libgtk4), Ptr{GObject}, (Ptr{UInt8},), message)
     d = GtkAlertDialogLeaf(ptr, true)
-    GLib.setproperties!(d; kwargs...)
+    GObjects.setproperties!(d; kwargs...)
     d
 end
 
@@ -627,13 +624,13 @@ end
 ### New file dialogs
 
 function _path_finish(f, dlg, resobj)
-    gfile = f(dlg, GLib.GAsyncResult(resobj))
-    GLib.path(GLib.GFile(gfile))
+    gfile = f(dlg, GObjects.GAsyncResult(resobj))
+    GObjects.path(GObjects.GFile(gfile))
 end
 
 function _path_multiple_finish(f, dlg, resobj)
-    gfiles = f(dlg, GLib.GAsyncResult(resobj))
-    [GLib.path(GLib.GFile(gfile)) for gfile in gfiles]
+    gfiles = f(dlg, GObjects.GAsyncResult(resobj))
+    [GObjects.path(GObjects.GFile(gfile)) for gfile in gfiles]
 end
 
 """

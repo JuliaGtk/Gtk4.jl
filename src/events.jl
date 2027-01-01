@@ -1,5 +1,5 @@
-push!(w::GtkWidget, c::GtkEventController) = (G_.add_controller(w,c); w)
-delete!(w::GtkWidget, c::GtkEventController) = (G_.remove_controller(w,c); w)
+push!(@nospecialize(w::GtkWidget), c::GtkEventController) = (G_.add_controller(w,c); w)
+delete!(@nospecialize(w::GtkWidget), c::GtkEventController) = (G_.remove_controller(w,c); w)
 
 @doc """
     widget(c::GtkEventController)
@@ -7,7 +7,7 @@ delete!(w::GtkWidget, c::GtkEventController) = (G_.remove_controller(w,c); w)
 Returns the widget associated with an event controller.
 """ widget
 
-observe_controllers(w::GtkWidget) = GListModel(G_.observe_controllers(w))
+observe_controllers(@nospecialize(w::GtkWidget)) = GListModel(G_.observe_controllers(w))
 
 """
     find_controller(w::GtkWidget, ::Type{T}) where T <: GtkEventController
@@ -19,28 +19,28 @@ penalty for creating a list of a widget's event controllers.
 
 Related GTK function: [`gtk_widget_observe_controllers`](https://docs.gtk.org/gtk4/method.Widget.observe_controllers.html))
 """
-function find_controller(w::GtkWidget, ::Type{T}) where T<: GtkEventController
+function find_controller(@nospecialize(w::GtkWidget), ::Type{T}) where T<: GtkEventController
     list = observe_controllers(w)
     i=findfirst(c->isa(c,T), list)
     i!==nothing ? list[i] : nothing
 end
 
-function GtkEventControllerMotion(widget::GtkWidget)
+function GtkEventControllerMotion(@nospecialize(widget::GtkWidget))
     g = G_.EventControllerMotion_new()
     push!(widget, g)
     g
 end
-function GtkEventControllerScroll(flags,widget::GtkWidget)
+function GtkEventControllerScroll(flags,@nospecialize(widget::GtkWidget))
     g = G_.EventControllerScroll_new(flags)
     push!(widget, g)
     g
 end
-function GtkEventControllerKey(widget::GtkWidget)
+function GtkEventControllerKey(@nospecialize(widget::GtkWidget))
     g = G_.EventControllerKey_new()
     push!(widget, g)
     g
 end
-function GtkShortcutController(widget::GtkWidget)
+function GtkShortcutController(@nospecialize(widget::GtkWidget))
     g = G_.ShortcutController_new()
     push!(widget, g)
     g
@@ -63,33 +63,33 @@ end
 
 push!(sc::GtkShortcutController, s::GtkShortcut) = (G_.add_shortcut(sc,s);sc)
 
-function GtkGestureClick(widget::GtkWidget,button=1)
+function GtkGestureClick(@nospecialize(widget::GtkWidget),button=1)
     g = G_.GestureClick_new()
     button != 1 && G_.set_button(g, button)
     push!(widget, g)
     g
 end
 
-function GtkGestureDrag(widget::GtkWidget)
+function GtkGestureDrag(@nospecialize(widget::GtkWidget))
     g = G_.GestureDrag_new()
     push!(widget, g)
     g
 end
 
-function GtkGestureZoom(widget::GtkWidget)
+function GtkGestureZoom(@nospecialize(widget::GtkWidget))
     g = G_.GestureZoom_new()
     push!(widget, g)
     g
 end
 
-function GtkEventControllerFocus(widget::GtkWidget)
+function GtkEventControllerFocus(@nospecialize(widget::GtkWidget))
     g = G_.EventControllerFocus_new()
     push!(widget, g)
     g
 end
 
 function GtkDropTarget(t::Type, action = DragAction_COPY, widget = nothing)
-    g = G_.DropTarget_new(GLib.g_type(t), action)
+    g = G_.DropTarget_new(GObjects.g_type(t), action)
     if widget !== nothing
         push!(widget,g)
     end
@@ -107,4 +107,4 @@ Triggers a redraw of a widget by calling GTK's `gtk_widget_queue_draw`.
 
 Related GTK function: [`gtk_widget_queue_draw`()](https://docs.gtk.org/gtk4/method.Widget.queue_draw.html))
 """
-reveal(w::GtkWidget) = G_.queue_draw(w)
+reveal(@nospecialize(w::GtkWidget)) = G_.queue_draw(w)

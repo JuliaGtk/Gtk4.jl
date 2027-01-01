@@ -69,7 +69,7 @@ Arguments and their meaning are described along with their corresponding signals
 **You should omit the final `user_data` argument described in the GTK documentation**;
 keep in mind that you can always address other variables from inside your function block, or define the callback in terms of an anonymous function:
 ```julia
-id = signal_connect((widget, event) -> cb_buttonpressed(widget, event, guistate, drawfunction, ...), b, "button-press-event")
+id = signal_connect(widget -> cb_clicked(widget, guistate, drawfunction, ...), b, "clicked")
 ```
 
 ## Property notifications
@@ -174,7 +174,7 @@ argument. For example:
 ### Old approach to @cfunction based signals
 The approach taken by Gtk.jl and earlier versions of Gtk4.jl is still supported, where you supply the return type and parameter types:
 ```julia
-signal_connect(cb, widget, signalname, return_type, parameter_type_tuple, after, user_data=widget)
+signal_connect(cb, widget, signalname, return_type, parameter_type_tuple; after=false, user_data=widget)
 ```
 where:
 
@@ -200,6 +200,8 @@ where:
 - `user_data` contains any additional information your callback needs
   to operate.  For example, you can pass other widgets, tuples of
   values, etc.  If omitted, it defaults to `widget`.
+
+The last two can also be given as positional arguments, in that order.
 
 The callback's arguments need to match the GTK documentation, with the
 exception of the `user_data` argument. (Rather than being a pointer,
@@ -229,23 +231,20 @@ function button_cb(widgetptr::Ptr, user_data)
      nothing                              # return type is void
 end
 
-signal_connect(button_cb, button, "clicked", Nothing, (), false, (label, counter))
+signal_connect(button_cb, button, "clicked", Nothing, (); user_data=(label, counter))
 ```
 
 You should note that the value of `counter[]` matches the display in the GUI.
 
-### Specifying the event type
+### Specifying the argument types
 
-If your callback function takes an `event` argument, it is important
-to declare its type correctly. An easy way to do that is to first
-write a callback using the "simple" interface, e.g.,
+If the signal has arguments of its own, it is important to declare their types correctly. You can look
+them up using `signal_argument_types`:
 
 ```julia
-    signal_connect(win, "delete-event") do widget, event
-        @show typeof(event)
-        @show event
-    end
+julia> Gtk4.GLib.signal_argument_types(GtkEventControllerKey, :key_pressed)
+(UInt32, UInt32, Gtk4.ModifierType)
 ```
 
-and then use the reported type in `parameter_type_tuple`.
+Use the result as `parameter_type_tuple`. Similarly, `signal_return_type` gives the return type.
 

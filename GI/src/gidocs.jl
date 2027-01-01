@@ -1,9 +1,21 @@
 # extracting documentation strings from .gir XML files
 
+read_gir(path::AbstractString) = read(path, XML.Node)
+
 function read_gir(m::Module, ns::GINamespace)
     d = m.find_artifact_dir()*"/share/gir-1.0/$(GI.ns_id(ns)).gir"
     !isa(d,String) && error("Can't find GIR")
-    EzXML.readxml(d)
+    read_gir(d)
+end
+
+# Elements named `t` that are direct children of a <namespace> element
+function gir_items(d, t)
+    items = XML.Node{String}[]
+    for repository in XML.eachelement(d), ns in XML.eachelement(repository)
+        XML.tag(ns) == "namespace" || continue
+        append!(items, Iterators.filter(e -> XML.tag(e) == t, XML.eachelement(ns)))
+    end
+    items
 end
 
 function append_doc!(exprs, docstring, name)
@@ -23,19 +35,17 @@ end
 _name_match(n, name)=n["name"]==String(name)
 
 function doc_item(d, name, t)
-    r = d.root
-    r === nothing && return nothing
-    ns=EzXML.namespace(r)
-    all_items=findall("//x:namespace/x:$t",r, ["x"=>ns])::Vector{EzXML.Node}
+    all_items=gir_items(d, t)
     n=findfirst(Base.Fix2(_name_match, name),all_items)
     if n !== nothing
-        for e in eachelement(all_items[n])
-            if e.name == "doc"
-                lines=split(e.content,"\n\n")
+        for e in XML.eachelement(all_items[n])
+            if XML.tag(e) == "doc"
+                content=XML.string_value(e)
+                lines=split(content,"\n\n")
                 if length(lines)>1
                     return lines[1] # just pull the first chunk: a brief summary
                 else
-                    return e.content
+                    return content
                 end
             end
         end

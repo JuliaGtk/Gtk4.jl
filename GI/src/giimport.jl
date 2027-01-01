@@ -20,8 +20,7 @@ function typeinit_def(info, gstructname = get_name(info))
     isnothing(ind) && error("function $(type_init) not found in $libs")
     lib=libs[ind]
     quote
-        GLib.g_type(::Type{T}) where {T <: $gstructname} =
-            ccall(($type_init, $(symbol_from_lib(lib))), GType, ())
+        register_g_type!($gstructname, () -> ccall(($type_init, $(symbol_from_lib(lib))), GType, ()))
     end
 end
 
@@ -161,24 +160,13 @@ end
 
 function signal_dict(info)
     d=Dict{Symbol,Tuple{Any,Any}}()
-    for s in get_signals(info)
+    for s in get_all_signals(info)
         rettyp = get_ret_type(s)
         argtyps = get_arg_types(s)
         name=Symbol(replace(String(get_name(s)),"-"=>"_"))
         d[name]=(rettyp,argtyps)
     end
     d
-end
-
-function signal_dict_incl_parents(objectinfo::GIObjectInfo)
-    parentinfo=get_parent(objectinfo)
-    if parentinfo!==nothing
-        return merge(signal_dict_incl_parents(parentinfo),signal_dict(objectinfo))
-    else
-        d=Dict{Symbol,Tuple{Any,Any}}()
-        d[:notify] = (:Nothing, Any[:(Ptr{GParamSpec})])
-        return d
-    end
 end
 
 get_toplevel(o::GIInterfaceInfo) = :GObject
@@ -233,31 +221,17 @@ function gobject_decl(objectinfo)
     push!(exprs, decl)
     # if there are signals, add "signal_return_type" method, and "signal_arg_types" method
     signals = get_all_signals(objectinfo)
-    sigdict = signal_dict_incl_parents(objectinfo)
+    sigdict = signal_dict(objectinfo)
     if length(signals)>0
         signalnames = [Symbol(replace(String(sname),"-"=>"_")) for sname in get_name.(signals)]
         signalexprs = quote
-            function GLib.signalnames(::Type{$oname})
-                vcat($signalnames,signalnames(supertype($oname)))
-            end
-            let d = $sigdict
-                function GLib.signal_return_type(::Type{T},name::Symbol) where T<:$oname
-                    eval(d[name][1])
-                end
-                function GLib.signal_argument_types(::Type{T},name::Symbol) where T<:$oname
-                    Tuple(eval.(d[name][2]))
-                end
-            end
-        end
-        push!(exprs,signalexprs)
-    else
-        signalexprs = quote
-            function GLib.signalnames(::Type{$oname})
-                signalnames(supertype($oname))
-            end
+            register_signals!($oname, $signalnames)
+            register_signal_types!($oname, $sigdict)
         end
         push!(exprs,signalexprs)
     end
+    # types with no signals of their own need no registration: signalnames/
+    # signal_return_type/signal_argument_types fall back to the supertype already
     exprs
 end
 
@@ -386,10 +360,14 @@ function get_ret_type(signalinfo::GISignalInfo)
 end
 
 function get_arg_types(signalinfo::GISignalInfo)
-    map(get_args(signalinfo)) do arg
-        argtype = extract_type(arg)
-        argtype.ctype
-    end
+    map(signal_arg_type, get_args(signalinfo))
+end
+
+# Handlers receive enums and flags as the Julia type, which has the same size as the C type.
+function signal_arg_type(arg::GIArgInfo)
+    typ = extract_type(arg)
+    is_enum = typ isa Union{TypeDesc{Type{CEnum.Cenum}},TypeDesc{Type{BitFlags.BitFlag}}}
+    is_enum && !is_pointer(get_type_info(arg)) ? typ.jstype : typ.ctype
 end
 
 ## Signal output
@@ -497,6 +475,18 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{Type{
     expr = :( string_or_nothing($name, $owns))
 end
 
+# gunichar
+function extract_type(info::GITypeInfo, basetype::Type{Char})
+    if is_pointer(info)
+        TypeDesc{Type{UInt32}}(UInt32,:Any,:UInt32,:(Ptr{UInt32}))
+    else
+        TypeDesc{Type{Char}}(Char,:(Union{AbstractChar,Integer}),:Char,:UInt32)
+    end
+end
+function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{Type{Char}})
+    :( Char($name) )
+end
+
 function typename(info::GIStructInfo)
     g_type = get_g_type(info)
     if Symbol(GLib.g_type_name(g_type))===:void  # this isn't a GType
@@ -541,9 +531,19 @@ function enum_ccall_type(interf_info::GIEnumOrFlags)
     (isa(t, Type) && t <: Integer) ? Symbol(t) : Symbol(UInt32)
 end
 
+# Enum and flags types are referred to by their unqualified names. If a type in another namespace
+# has the same name as one in the library being generated, set an entry here to refer to it by a
+# different expression, for example `enum_type_names[(:Pango, :WrapMode)] = :(Pango.WrapMode)`.
+const enum_type_names = Dict{Tuple{Symbol,Symbol},Any}()
+
+function enum_type_name(info::GIEnumOrFlags)
+    name = get_name(info)
+    get(enum_type_names, (Symbol(get_namespace(info)), name), name)
+end
+
 function extract_type(typeinfo::GITypeInfo,basetype::Type{T}) where {T<:CEnum.Cenum}
     interf_info = get_interface(typeinfo)
-    name = get_name(interf_info)
+    name = enum_type_name(interf_info)
     TypeDesc{Type{CEnum.Cenum}}(CEnum.Cenum, :Any, name, enum_ccall_type(interf_info))
 end
 
@@ -553,7 +553,7 @@ end
 
 function extract_type(typeinfo::GITypeInfo,basetype::Type{T}) where {T<:BitFlags.BitFlag}
     interf_info = get_interface(typeinfo)
-    name = get_name(interf_info)
+    name = enum_type_name(interf_info)
     TypeDesc{Type{BitFlags.BitFlag}}(BitFlags.BitFlag, :Any, name, Symbol(UInt32))
 end
 
@@ -583,16 +583,16 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{T}) w
     elmtype = extract_type(elm)
     elmctype=elmtype.ctype
     arrlen=get_array_length_index(argtypeinfo) # position of array length argument
-    lensymb=nothing
+    len=nothing
     if arrlen !== nothing
         if typeof(arginfo)==GIFunctionInfo
-            args=get_args(arginfo)
+            func=arginfo
         else
             func=get_container(arginfo)
-            args=get_args(func)
         end
-        lenname=get_name(args[arrlen+1])
-        lensymb=Symbol(:m_,lenname)
+        lenname=get_name(get_args(func)[arrlen+1])
+        # C passes the length to a callback, while a method gets it from an output argument
+        len = func isa GICallbackInfo ? lenname : :($(Symbol(:m_,lenname))[])
     end
 
     owns = typeof(arginfo)==GIFunctionInfo ? get_caller_owns(arginfo) : get_ownership_transfer(arginfo)
@@ -605,24 +605,24 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{T}) w
                 #:(_len=length_zt($name);arrtemp=copy(unsafe_wrap(Vector{$elmctype}, $name,i-1));GLib.g_free($name);arrtemp)
             end
         else
-            if lensymb !== nothing
+            if len !== nothing
                 if elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)
-                    return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[]));GLib.g_free($name);arrtemp)
+                    return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $len));GLib.g_free($name);arrtemp)
                 else
-                    return :(arrtemp=copy(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[]));GLib.g_free($name);arrtemp)
+                    return :(arrtemp=copy(unsafe_wrap(Vector{$elmctype}, $name, $len));GLib.g_free($name);arrtemp)
                 end
             else
                 throw(NotImplementedError("No way to find the length of the output array"))
             end
         end
     elseif owns == GITransfer.CONTAINER # we need to free the array but not the contents
-        if lensymb !== nothing
+        if len !== nothing
             if elmtype.gitype == GObject
-                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[]));GLib.g_free($name);arrtemp=convert.($(elmtype.jtype), arrtemp, false))
+                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$len));GLib.g_free($name);arrtemp=convert.($(elmtype.jtype), arrtemp, false))
             elseif elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)
-                return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[]),false);GLib.g_free($name);arrtemp)
+                return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $len),false);GLib.g_free($name);arrtemp)
             else
-                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[]));GLib.g_free($name);arrtemp)
+                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$len));GLib.g_free($name);arrtemp)
             end
         elseif is_zero_terminated(argtypeinfo)
             throw(NotImplementedError("Zero terminated array, transfer container"))
@@ -630,13 +630,13 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{T}) w
             throw(NotImplementedError("Transfer container, no length argument"))
         end
     elseif owns == GITransfer.NOTHING # we don't need to free anything (but should we make a copy?)
-        if lensymb !== nothing
+        if len !== nothing
             if elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)
-                return :(bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[])))
+                return :(bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $len)))
             elseif elmtype.gitype == GObject
-                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[]));arrtemp=convert.($(elmtype.jtype), arrtemp, false))
+                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$len));arrtemp=convert.($(elmtype.jtype), arrtemp, false))
             else
-                return :(collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[])))
+                return :(collect(unsafe_wrap(Vector{$elmctype}, $name,$len)))
             end
         elseif is_zero_terminated(argtypeinfo)
             if elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)
@@ -654,7 +654,6 @@ function convert_to_c(name::Symbol, info::GIArgInfo, ti::TypeDesc{T}) where {T<:
     if typeof(info)==GIFunctionInfo
         return (name, nothing)
     end
-    is_caller_allocates(info) && throw(NotImplementedException("Array output with 'caller_allocates'"))
     typeinfo=get_type_info(info)
     elm = get_param_type(typeinfo,0)
     elmtype = extract_type(elm)
@@ -1021,7 +1020,7 @@ function get_constructors(info::Union{GIStructInfo,GIObjectInfo};skiplist=Symbol
                 continue
             end
             mname = constructor_name(minfo, get_name(minfo))
-            fun = if isa(info, GIObjectInfo) && length(get_properties(info))>0
+            fun = if isa(info, GIObjectInfo) && has_properties(info)
                 quote
                     function $tname($(jparams(jargs)...); kwargs...)
                         obj = G_.$mname($(names(jargs)...))
@@ -1100,12 +1099,22 @@ function constructor_name(info, mname)
     object !== nothing ? Symbol("$(get_name(object))_$mname") : mname
 end
 
+# The caller has to provide the memory for these arrays, and there is no general way to find the
+# size needed.
+function has_caller_allocated_array(info::GIFunctionInfo)
+    any(get_args(info)) do arg
+        get_direction(arg) != GIDirection.IN && is_caller_allocates(arg) &&
+            get_base_type(get_type_info(arg)) == GICArray
+    end
+end
+
 function create_interface_method(info::GIFunctionInfo, obj::GIObjectInfo, liboverride = nothing)
     name = get_name(info)
     flags = get_flags(info)
     if flags & GIFunction.IS_METHOD == 0
         return nothing
     end
+    has_caller_allocated_array(info) && return nothing
     ms = get_methods(obj)
     if findfirst(m->get_name(m)==name, ms) !== nothing  # there is a conflicting object method
         return nothing
@@ -1120,8 +1129,13 @@ function create_interface_method(info::GIFunctionInfo, obj::GIObjectInfo, libove
     ifacename = get_full_name(get_container(info))
     callargs[1] = :($ifacename($(callargs[1])))
     j_call = Expr(:call, name, jparams(jargsp)... )
+    # Methods for the GLib libraries are all in `GLib.G_`, which is a different module unless
+    # the object is from one of them too.
+    glib_namespaces = (:GLib, :GObject, :Gio)
+    in_glib(i) = Symbol(get_namespace(i)) in glib_namespaces
+    method = in_glib(info) && !in_glib(obj) ? :(GLib.G_.$name) : name
     blk = quote
-        $name($(callargs...))
+        $method($(callargs...))
     end
     Expr(:function, j_call, blk)
 end
@@ -1135,6 +1149,7 @@ end
 # (or maybe just jit-compile-time macros)
 # this could be simplified significantly
 function create_method(info::GIFunctionInfo, liboverride = nothing)
+    has_caller_allocated_array(info) && throw(NotImplementedError("Array output with 'caller_allocates'"))
     name = get_name(info)
     flags = get_flags(info)
     args = get_args(info)

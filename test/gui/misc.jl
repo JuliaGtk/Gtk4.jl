@@ -12,9 +12,23 @@ end
     @test w.visible == false
 
     # test Enum property set/get
-    @test w.halign == Gtk4.Align_FILL  # default value
+    @test w.halign === Gtk4.Align_FILL  # default value
     w.halign = Gtk4.Align_CENTER
-    @test w.halign == Gtk4.Align_CENTER
+    @test w.halign === Gtk4.Align_CENTER
+    @test get_gtk_property(w, :halign, Gtk4.Align) === Gtk4.Align_CENTER
+    @test :halign in gtk_propertynames(w)
+    @test w.halign == Integer(Gtk4.Align_CENTER)
+    @test Gtk4.Align(Integer(w.halign)) === Gtk4.Align_CENTER
+
+    # test Enum signal argument
+    scale = GtkScale(:h, 0:10)
+    scroll = Ref{Any}(nothing)
+    signal_connect(scale, "change-value") do sc, scrolltype, value
+        scroll[] = scrolltype
+        true
+    end
+    @test signal_emit(scale, "change-value", Bool, Gtk4.ScrollType_JUMP, 1.0)
+    @test scroll[] === Gtk4.ScrollType_JUMP
 
     w2 = GtkWindow("Window 2")
     b=bind_property(w,:title,w2,:title,GLib.BindingFlags_SYNC_CREATE)
@@ -26,7 +40,7 @@ end
     @test b.target_property == "title"
 
     # test Flags property get
-    @test b.flags == GLib.BindingFlags_SYNC_CREATE
+    @test b.flags === GLib.BindingFlags_SYNC_CREATE
 
     w.title = "Another title"
     @test w2.title == w.title
@@ -275,4 +289,49 @@ end
 
 Gtk4.set_EGL_vendorlib_dirs("")
 
+end
+
+@testset "GTK objects are released on the GTK thread" begin
+    @test GLib.release_thread[] == Threads.threadid()
+    @test GLib.is_thread_bound(GtkButton())
+    @test GLib.is_thread_bound(GtkAdjustment(0, 0, 1, 0.1, 0.1, 0))  # not a widget
+    @test GLib.is_thread_bound(GtkCanvas())
+    @test !GLib.is_thread_bound(GSimpleAction("unbound"))
+end
+
+@testset "enum types from Pango" begin
+    for w in (GtkLabel("a"), GtkProgressBar())
+        @test Gtk4.ellipsize(w) === Pango.EllipsizeMode_NONE
+        Gtk4.ellipsize(w, Pango.EllipsizeMode_END)
+        @test Gtk4.ellipsize(w) === Pango.EllipsizeMode_END
+    end
+    @test Gtk4.G_.Direction === Pango.Direction
+    # names defined by both Gtk4 and Pango refer to the Gtk4 type
+    @test Gtk4.G_.Gravity === Gtk4.Gravity
+end
+
+@testset "lists of boxed types" begin
+    sizes = Gtk4.G_.paper_size_get_paper_sizes(false)
+    size = sizes[1]
+    @test size isa GtkPaperSize
+    @test "iso_a4" in [Gtk4.G_.get_name(s) for s in sizes]
+    empty!(sizes)
+    @test isempty(sizes)
+    @test Gtk4.G_.get_name(size) isa String
+end
+
+@testset "wrap mode" begin
+    # GtkTextView uses GTK's own WrapMode, the others use Pango's
+    label = GtkLabel("text")
+    @test Gtk4.wrap_mode(label) === Gtk4.Pango.WrapMode_WORD
+    for w in (label, GtkInscription("text"))
+        for mode in (Gtk4.Pango.WrapMode_CHAR, Gtk4.Pango.WrapMode_WORD_CHAR)
+            Gtk4.wrap_mode(w, mode)
+            @test Gtk4.wrap_mode(w) === mode
+            @test w.wrap_mode === mode
+        end
+    end
+    tv = GtkTextView()
+    Gtk4.wrap_mode(tv, Gtk4.WrapMode_WORD)
+    @test Gtk4.wrap_mode(tv) === Gtk4.WrapMode_WORD
 end

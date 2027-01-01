@@ -5,7 +5,7 @@ A menu lets you organize lots of options or actions. In days of yore there was o
 !!! note "Example"
     Some of the code on this page can be found in "menubutton.jl" in the "example" subdirectory.
 
-Menus in GTK are defined using a [menu model](https://docs.gtk.org/gio/class.MenuModel.html). This and related classes are defined in the library libgio rather than libgtk. Thus in Gtk4.jl these objects are defined in the submodule Gtk4.GLib rather than Gtk4.
+Menus in GTK are defined using a [menu model](https://docs.gtk.org/gio/class.MenuModel.html). This and related classes are defined in the library libgio rather than libgtk. Thus in Gtk4.jl these objects are defined in the GObjects package, available as `Gtk4.GLib`, rather than in `Gtk4` itself.
 
 To define a menu with three simple items, each of which is associated with an action, one could use:
 ```julia
@@ -18,6 +18,12 @@ item2 = GMenuItem("Save...", "app.save")
 push!(menu,item2)
 item3 = GMenuItem("Quit", "app.quit")
 push!(menu,item3)
+```
+
+A `GMenu` can be used like an array of `GMenuItem`s: it supports indexing, iteration, `length`, `push!`, `pushfirst!`, `insert!`, `deleteat!`, and `empty!`. The menu copies items when they are added, and indexing returns a new copy, so changing a `GMenuItem` does not affect any menu. To change an item, replace it:
+```julia
+deleteat!(menu, 2)
+insert!(menu, 2, GMenuItem("Save as...", "app.save_as"))
 ```
 
 Alternatively one can define menus using GtkBuilder XML rather than Julia code. The above menu would be implemented in XML using:

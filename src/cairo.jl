@@ -1,7 +1,7 @@
 import Cairo: CairoSurface, CairoContext, CairoARGBSurface
 
 using Cairo_jll
-using ..Pango.Cairo
+using Pango.Cairo
 
 function _canvas_draw_backing_store(w, cr, width, height, user_data) # cr is a Cairo context, user_data is a Cairo surface
     user_data==C_NULL && return
@@ -65,7 +65,7 @@ mutable struct GtkCanvas <: GtkDrawingArea # NOT a GType
             _init_canvas!(widget, w, h)
         end
 
-        widget = GLib.gobject_move_ref(widget, da)
+        widget = GObjects.gobject_move_ref(widget, da)
         signal_connect(Base.inferencebarrier(_canvas_on_resize), widget, "resize", Nothing, (Cint, Cint), false, widget)
 
         return widget
