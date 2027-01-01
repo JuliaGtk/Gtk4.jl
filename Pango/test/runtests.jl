@@ -16,7 +16,7 @@ using Cairo_jll: libcairo
 
     ink,logical=Pango.extents(l)
 
-    width,height=Pango.size(l)
+    width,height=size(l)
 
     @test logical.width == width
     @test logical.height == height
@@ -33,10 +33,10 @@ end
 @testset "markup" begin
     l = PangoLayout(PangoContext(Pango.default_font_map()))
     Pango.text(l, "big")
-    plain = Pango.size(l)
+    plain = size(l)
     Pango.markup(l, "<span size='xx-large'>big</span>")
     @test Pango.text(l) == "big"
-    large = Pango.size(l)
+    large = size(l)
     @test large[2] > plain[2]
 
     for (str, msg) in (("<b>bold", "markup"), ("salt & pepper", "&amp;"), ("<nosuchtag>a</nosuchtag>", "nosuchtag"))
@@ -49,7 +49,7 @@ end
         @test err isa Pango.GLib.GErrorException
         @test occursin(msg, sprint(showerror, err))
         @test Pango.text(l) == "big"
-        @test Pango.size(l) == large
+        @test size(l) == large
     end
     @test_throws ArgumentError Pango.markup(l, "a\0b")
 
@@ -78,7 +78,7 @@ end
     @test !inked()
 
     Pango.text(l, "Hello")
-    width, height = Pango.size(l)
+    width, height = size(l)
     @test width > 0
     @test height > 0
     Pango.show_layout(cr, l)
@@ -90,9 +90,31 @@ end
 @testset "font description" begin
     fd2 = PangoFontDescription("Sans")
     show(IOBuffer(), fd2)
+
+    @test Pango.font_size(fd2) == 0
+    Pango.font_size(fd2, 12*1024)
+    @test Pango.font_size(fd2) == 12*1024
+    @test !Pango.size_is_absolute(fd2)
+    Pango.absolute_size(fd2, 20*1024)
+    @test Pango.size_is_absolute(fd2)
+    @test Pango.font_size(fd2) == 20*1024
+
+    Pango.family(fd2, "Serif")
+    @test Pango.family(fd2) == "Serif"
+
     fm=Pango.default_font_map()
     c=PangoContext(fm)
     c[fd2]
+end
+
+@testset "accessors" begin
+    for name in (:set_fields, :family_static, :features_static, :variations_static,
+                 :lines, :lines_readonly, :log_attrs, :log_attrs_readonly)
+        @test !isdefined(Pango, name)
+    end
+    @test !hasmethod(length, Tuple{PangoLayoutLine})
+    @test !hasmethod(size, Tuple{PangoFontDescription})
+    @test !hasmethod(size, Tuple{PangoTabArray})
 end
 
 @testset "families" begin

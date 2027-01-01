@@ -60,21 +60,29 @@ include("gen/pangocairo_functions")
 end
 
 # define accessor methods
-for func in filter(x->startswith(string(x),"get_"),Base.names(G_,all=true))
-    ms=methods(getfield(Pango.G_,func))
-    v=Symbol(string(func)[5:end])
-    for m in ms
-        GObjects.isgetter(m) || continue
-        eval(GObjects.gen_getter(func,v,m))
+let skiplist = [:length, :size, # extend or shadow Base functions with a different meaning
+            :set_fields, # `get_set_fields` is a getter, but this name reads like a setter
+            :family_static, :features_static, :variations_static, # C keeps a pointer to the string, which Julia may free
+            :lines, :lines_readonly, # elements of the returned list can't be accessed
+            :log_attrs, :log_attrs_readonly] # the C struct uses bitfields, which _PangoLogAttr doesn't match
+    for func in filter(x->startswith(string(x),"get_"),Base.names(G_,all=true))
+        ms=methods(getfield(Pango.G_,func))
+        v=Symbol(string(func)[5:end])
+        v in skiplist && continue
+        for m in ms
+            GObjects.isgetter(m) || continue
+            eval(GObjects.gen_getter(func,v,m))
+        end
     end
-end
 
-for func in filter(x->startswith(string(x),"set_"),Base.names(G_,all=true))
-    ms=methods(getfield(Pango.G_,func))
-    v=Symbol(string(func)[5:end])
-    for m in ms
-        GObjects.issetter(m) || continue
-        eval(GObjects.gen_setter(func,v,m))
+    for func in filter(x->startswith(string(x),"set_"),Base.names(G_,all=true))
+        ms=methods(getfield(Pango.G_,func))
+        v=Symbol(string(func)[5:end])
+        v in skiplist && continue
+        for m in ms
+            GObjects.issetter(m) || continue
+            eval(GObjects.gen_setter(func,v,m))
+        end
     end
 end
 
@@ -107,7 +115,28 @@ Base.keys(ff::PangoFontFamily) = 1:length(ff)
 PangoFontDescription(s::AbstractString) = G_.font_description_from_string(s)
 Base.show(io::IO, pfd::PangoFontDescription) = print(io, "PangoFontDescription(\"" * G_.to_string(pfd) * "\")")
 
+"""
+    Pango.font_size(fd::PangoFontDescription)
+    Pango.font_size(fd::PangoFontDescription, n::Integer)
+
+Get or set the font size of `fd`, in units of 1/1024 point. The size is 0 if it has not been
+set.
+
+If `Pango.size_is_absolute(fd)` is `true`, the value returned is in units of 1/1024 device
+unit instead. Use `Pango.absolute_size(fd, n)` to set a size in those units.
+"""
+font_size(fd::PangoFontDescription) = G_.get_size(fd)
+font_size(fd::PangoFontDescription, n::Integer) = G_.set_size(fd, n)
+
 PangoLayout(cr::cairoContext) = G_.create_layout(cr)
+
+"""
+    size(layout::PangoLayout)
+
+Return the logical `(width, height)` of `layout` in Pango units, which are 1/1024 of a device
+unit. Use `Pango.pixel_size(layout)` to get the size in device units.
+"""
+Base.size(layout::PangoLayout) = G_.get_size(layout)
 
 """
     Pango.text(layout::PangoLayout)
