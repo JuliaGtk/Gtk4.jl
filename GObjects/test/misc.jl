@@ -79,3 +79,34 @@ end
     end
     @test length(GObjects.gc_preserve_glib) <= before + 10
 end
+
+# These run concurrently only if Julia was started with more than one thread.
+@testset "wrappers are thread-safe" begin
+    refcount(o) = unsafe_load(Ptr{Cuint}(o.handle + sizeof(Ptr{Cvoid})))
+    table_is_consistent(d) = length(d) == count(_ -> true, d)
+
+    @sync for _ in 1:8
+        Threads.@spawn for i in 1:5000
+            GSimpleAction("concurrent")
+            i % 1000 == 0 && GC.gc(false)
+        end
+    end
+    @test table_is_consistent(GObjects.gc_preserve_glib)
+
+    # tasks wrapping the same pointers get the same wrappers, without leaking references
+    store = GListStore(:GSimpleAction)
+    for i in 1:200; push!(store, GSimpleAction("shared$i")); end
+    # GListStore itself is not thread-safe, so only the wrapping is done concurrently
+    pointers = [store[i].handle for i in 1:200]
+    wrap(p) = convert(GObject, p, false)
+    for _ in 1:20
+        GC.gc()
+        tasks = [Threads.@spawn(map(wrap, pointers)) for _ in 1:8]
+        results = fetch.(tasks)
+        @test all(r -> all(r .=== results[1]), results)
+    end
+    GC.gc()
+    GObjects.run_delayed_finalizers()
+    @test all(i -> refcount(store[i]) <= 2, 1:200)
+    @test table_is_consistent(GObjects.gc_preserve_glib)
+end

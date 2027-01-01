@@ -358,26 +358,29 @@ deref_to(::Type{T}, x::Ptr) where {T <: GObject} = convert(T, x)
 
 ### Garbage collection [prevention]
 const gc_preserve = IdDict{Any, Any}() # reference counted closures
+const gc_preserve_lock = Threads.SpinLock()
 function gc_ref(@nospecialize(x))
-    global gc_preserve
-    local ref::Ref{Any}, cnt::Int
-    if x in keys(gc_preserve)
-        ref, cnt = gc_preserve[x]::Tuple{Ref{Any}, Int}
-    else
-        ref = Ref{Any}(x)
-        cnt = 0
+    @lock gc_preserve_lock begin
+        local ref::Ref{Any}, cnt::Int
+        if x in keys(gc_preserve)
+            ref, cnt = gc_preserve[x]::Tuple{Ref{Any}, Int}
+        else
+            ref = Ref{Any}(x)
+            cnt = 0
+        end
+        gc_preserve[x] = (ref, cnt + 1)
+        unsafe_load(convert(Ptr{Ptr{Nothing}}, unsafe_convert(Ptr{Any}, ref)))
     end
-    gc_preserve[x] = (ref, cnt + 1)
-    return unsafe_load(convert(Ptr{Ptr{Nothing}}, unsafe_convert(Ptr{Any}, ref)))
 end
 function gc_unref(@nospecialize(x))
-    global gc_preserve
-    ref, cnt = gc_preserve[x]::Tuple{Ref{Any}, Int}
-    @assert cnt > 0
-    if cnt == 1
-        delete!(gc_preserve, x)
-    else
-        gc_preserve[x] = (ref, cnt - 1)
+    @lock gc_preserve_lock begin
+        ref, cnt = gc_preserve[x]::Tuple{Ref{Any}, Int}
+        @assert cnt > 0
+        if cnt == 1
+            delete!(gc_preserve, x)
+        else
+            gc_preserve[x] = (ref, cnt - 1)
+        end
     end
     nothing
 end
@@ -415,108 +418,126 @@ end
 # reference) or a WeakRef to it. The key must not depend on the WeakRef's value, which is cleared
 # before the object's finalizer runs.
 const gc_preserve_glib = Dict{UInt, Union{GObject, WeakRef}}()
-const gc_preserve_glib_lock = Ref(false) # to satisfy this lock, must never decrement a ref counter while it is held
-const await_lock = ReentrantLock()
-const topfinalizer = Ref(true) # keep recursion to a minimum by only iterating from the top
 const await_finalize = Dict{UInt, GObject}() # keyed by objectid
+
+# Guards gc_preserve_glib, await_finalize, and each wrapper's GLib qdata and `handle`. It is a
+# spin lock because it is taken in finalizers, which must not switch tasks. It is not reentrant,
+# so nothing that can call back into Julia (such as g_object_unref) may run while it is held.
+# Holding it keeps finalizers from running on the current thread.
+const gc_preserve_glib_lock = Threads.SpinLock()
 
 Base.@nospecializeinfer function finalize_gc_unref(@nospecialize(x::GObject))
     # this records that the are no user references left to the object from Julia
     # and notifies GLib that it can free the object (if no reference exist from C)
     # it is intended to be called by GC, not in user code function
-    istop = topfinalizer[]
-    topfinalizer[] = false
-    gc_preserve_glib_lock[] = true
-    delete!(gc_preserve_glib, objectid(x))
-    if getfield(x, :handle) != C_NULL
-        gc_preserve_glib[objectid(x)] = x # convert to a strong-reference
-        gc_preserve_glib_lock[] = false
-        gc_unref(unsafe_convert(Ptr{GObject}, x)) # may clear the strong reference
-    else
-        gc_preserve_glib_lock[] = false
+    handle = @lock gc_preserve_glib_lock begin
+        entry = get(gc_preserve_glib, objectid(x), nothing)
+        # A cleared WeakRef marks a release that is still due. Anything else means the object
+        # was destroyed, released already, or looked up again since this finalizer was queued.
+        if entry isa WeakRef && entry.value === nothing
+            h = getfield(x, :handle)::Ptr{GObject}
+            if h == C_NULL
+                delete!(gc_preserve_glib, objectid(x))
+            else
+                gc_preserve_glib[objectid(x)] = x # convert to a strong-reference
+            end
+            h
+        else
+            Ptr{GObject}(C_NULL)
+        end
     end
-    topfinalizer[] = istop
-    istop && run_delayed_finalizers()
+    handle != C_NULL && gc_unref(handle) # may clear the strong reference
     nothing
 end
 
 Base.@nospecializeinfer function delref(@nospecialize(x::GObject))
     # internal helper function
     exiting[] && return # unnecessary to cleanup if we are about to die anyways
-    if gc_preserve_glib_lock[] || g_yielded[]
-        @lock await_lock await_finalize[objectid(x)] = x
-        return # avoid running finalizers at random times
+    if g_yielded[] # avoid releasing objects at random times
+        @lock gc_preserve_glib_lock await_finalize[objectid(x)] = x
+        return
     end
     finalize_gc_unref(x)
+    run_delayed_finalizers()
     nothing
 end
+
+# Records the existence of the object while allowing its finalizer to run.
+# The caller must hold gc_preserve_glib_lock.
 Base.@nospecializeinfer function addref(@nospecialize(x::GObject))
-    # internal helper function
     finalizer(delref, x)
-    if !haskey(gc_preserve_glib, objectid(x))
-        gc_preserve_glib[objectid(x)] = WeakRef(x) # record the existence of the object, but allow the finalizer
+    gc_preserve_glib[objectid(x)] = WeakRef(x)
+    nothing
+end
+
+# Makes sure that a wrapper which already has its metadata set up will be released again after
+# the user drops it. The caller must hold gc_preserve_glib_lock.
+Base.@nospecializeinfer function revive(@nospecialize(x::GObject))
+    entry = get(gc_preserve_glib, objectid(x), nothing)
+    if entry === x
+        # oops, we previously deleted the link, but now it's back
+        glib_ref(getfield(x, :handle)::Ptr{GObject})
+        addref(x)
+    elseif !(entry isa WeakRef && entry.value === x)
+        addref(x) # its release is still due, so Julia's reference is intact
     end
     nothing
 end
+
 function gobject_maybe_sink(handle,owns::Bool)
     is_floating = (ccall(("g_object_is_floating", libgobject), Cint, (Ptr{GObject},), handle)!=0)
     if !owns || is_floating # if owns is true then we already have a reference, but if it's floating we should sink it
         glib_ref_sink(handle)
     end
 end
+# Returns the wrapper for the object `x` points to. This is `x`, unless the object already has a
+# wrapper (another task may have just made one), in which case the reference held by `x` is
+# dropped and the existing wrapper is returned.
 Base.@nospecializeinfer function gobject_ref(@nospecialize(x::GObject))
-    gc_preserve_glib_lock[] = true
+    deref = @cfunction(gc_unref, Nothing, (Ref{GObject},))
     handle = getfield(x, :handle)::Ptr{GObject}
-    entry = get(gc_preserve_glib, objectid(x), nothing)
-    if entry === x
-        # oops, we previously deleted the link, but now it's back
-        glib_ref(handle)
-        gc_preserve_glib[objectid(x)] = WeakRef(x)
-        finalizer(delref, x)
-    elseif !(entry isa WeakRef && entry.value === x)
-        if ccall((:g_object_get_qdata, libgobject), Ptr{Cvoid},
-                 (Ptr{GObject}, UInt32), handle, jlref_quark::UInt32) != C_NULL
-            # have set up metadata for this before, but its weakref has been cleared. restore the ref.
-            @lock await_lock delete!(await_finalize, objectid(x))
-            finalizer(delref, x)
-            gc_preserve_glib[objectid(x)] = WeakRef(x) # record the existence of the object, but allow the finalizer
-        else
+    wrapper = @lock gc_preserve_glib_lock begin
+        ref = ccall((:g_object_get_qdata, libgobject), Ptr{Cvoid},
+                    (Ptr{GObject}, UInt32), handle, jlref_quark::UInt32)
+        if ref == C_NULL
             # we haven't seen this before, setup the metadata
-            deref = @cfunction(gc_unref, Nothing, (Ref{GObject},))
             ccall((:g_object_set_qdata_full, libgobject), Nothing,
                   (Ptr{GObject}, UInt32, Any, Ptr{Nothing}), handle, jlref_quark::UInt32, x,
                   deref) # add a circular reference to the Julia object in the GObject
-            addref(Ref{GObject}(x)[])
+            addref(x)
+            x
+        else
+            existing = unsafe_pointer_to_objref(ref)::GObject
+            revive(existing)
+            existing
         end
-    else
-        # already gc-protected, nothing to do
     end
-    gc_preserve_glib_lock[] = false
-    # run_delayed_finalizers() # Commenting out helps with issue #99, unsure why
-    return x
+    # interface wrappers are immutable and hold no reference of their own
+    wrapper !== x && ismutable(x) && glib_unref(handle)
+    return wrapper
 end
 gc_ref(x::GObject) = pointer_from_objref(gobject_ref(x))
 
 function run_delayed_finalizers()
     exiting[] && return # unnecessary to cleanup if we are about to die anyways
     g_yielded[] && return # can't run them right now
-    topfinalizer[] = false
-    @lock await_lock begin
-        while !isempty(await_finalize)
-            finalize_gc_unref(pop!(await_finalize).second)
+    while true
+        x = @lock gc_preserve_glib_lock begin
+            isempty(await_finalize) ? nothing : pop!(await_finalize).second
         end
+        x === nothing && break
+        finalize_gc_unref(x)
     end
-    topfinalizer[] = true
 end
 
 Base.@nospecializeinfer function gc_unref_weak(@nospecialize(x::GObject))
     # this strongly destroys and invalidates the object
     # it is intended to be called by GLib, not in user code function
     # note: this may be called multiple times by GLib
-    setfield!(x,:handle, Ptr{GObject}(C_NULL))
-    gc_preserve_glib_lock[] = true
-    delete!(gc_preserve_glib, objectid(x))
-    gc_preserve_glib_lock[] = false
+    @lock gc_preserve_glib_lock begin
+        setfield!(x,:handle, Ptr{GObject}(C_NULL))
+        delete!(gc_preserve_glib, objectid(x))
+    end
     nothing
 end
 
@@ -546,9 +567,7 @@ function gobject_move_ref(new::GObject, old::GObject)
     gc_unref(old)
     gc_ref(new)
     # replace weak with strong reference
-    gc_preserve_glib_lock[] = true
-    gc_preserve_glib[objectid(new)] = new
-    gc_preserve_glib_lock[] = false
+    @lock gc_preserve_glib_lock gc_preserve_glib[objectid(new)] = new
     glib_unref(h)
     new
 end
