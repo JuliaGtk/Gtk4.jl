@@ -77,19 +77,6 @@ begin
         ret2 = GdkPixbufLeaf(ret, true)
         ret2
     end
-    function Pixbuf_new_from_data(_data, _colorspace, _has_alpha::Bool, _bits_per_sample::Integer, _width::Integer, _height::Integer, _rowstride::Integer, _destroy_fn::Maybe(Function))
-        _data_arr = convert(Vector{UInt8}, _data)
-        if _destroy_fn === nothing
-            _destroy_fn_cfunc = C_NULL
-            _destroy_fn_closure = C_NULL
-        else
-            _destroy_fn_cfunc = @cfunction(GdkPixbufDestroyNotify, Nothing, (Ptr{UInt8}, Ref{Function}))
-            _destroy_fn_closure = GLib.gc_ref(_destroy_fn)
-        end
-        ret = ccall(("gdk_pixbuf_new_from_data", libgdkpixbuf), Ptr{GObject}, (Ptr{UInt8}, UInt32, Cint, Int32, Int32, Int32, Int32, Ptr{Cvoid}, Ptr{Nothing}), _data_arr, _colorspace, _has_alpha, _bits_per_sample, _width, _height, _rowstride, _destroy_fn_cfunc, _destroy_fn_closure)
-        ret2 = GdkPixbufLeaf(ret, true)
-        ret2
-    end
     function Pixbuf_new_from_file(_filename::Union{AbstractString, Symbol})
         err = err_buf()
         ret = ccall(("gdk_pixbuf_new_from_file", libgdkpixbuf), Ptr{GObject}, (Cstring, Ptr{Ptr{GError}}), _filename, err)
@@ -310,11 +297,6 @@ begin
         ret2 = convert(GBytes, ret, true)
         ret2
     end
-    function read_pixels(instance::GdkPixbuf)
-        ret = ccall(("gdk_pixbuf_read_pixels", libgdkpixbuf), Ptr{UInt8}, (Ptr{GObject},), instance)
-        ret2 = convert(UInt8, ret)
-        ret2
-    end
     function remove_option(instance::GdkPixbuf, _key::Union{AbstractString, Symbol})
         ret = ccall(("gdk_pixbuf_remove_option", libgdkpixbuf), Cint, (Ptr{GObject}, Cstring), instance, _key)
         ret2 = convert(Bool, ret)
@@ -346,18 +328,6 @@ begin
             end
         _buffer_size = m_buffer_size[]
         (ret2, _buffer)
-    end
-    function save_to_callbackv(instance::GdkPixbuf, _save_func::Function, _type::Union{AbstractString, Symbol}, _option_keys, _option_values)
-        _save_func_cfunc = @cfunction(GdkPixbufSaveFunc, Cint, (Ptr{UInt8}, UInt64, Ptr{GError}, Ref{Function}))
-        ref = Ref{Any}(_save_func)
-        _save_func_closure = unsafe_load(convert(Ptr{Ptr{Nothing}}, Base.unsafe_convert(Ptr{Any}, ref)))
-        _option_keys_maybe = nothing_to_null(_option_keys)
-        _option_values_maybe = nothing_to_null(_option_values)
-        err = err_buf()
-        ret = ccall(("gdk_pixbuf_save_to_callbackv", libgdkpixbuf), Cint, (Ptr{GObject}, Ptr{Cvoid}, Ptr{Nothing}, Cstring, Ptr{Cstring}, Ptr{Cstring}, Ptr{Ptr{GError}}), instance, _save_func_cfunc, _save_func_closure, _type, _option_keys_maybe, _option_values_maybe, err)
-        check_err(err)
-        ret2 = convert(Bool, ret)
-        ret2
     end
     function save_to_streamv(instance::GdkPixbuf, _stream::GOutputStream, _type::Union{AbstractString, Symbol}, _option_keys, _option_values, _cancellable::Maybe(GCancellable))
         _option_keys_maybe = nothing_to_null(_option_keys)
@@ -405,27 +375,6 @@ begin
         ret = ccall(("gdk_pixbuf_set_option", libgdkpixbuf), Cint, (Ptr{GObject}, Cstring, Cstring), instance, _key, _value)
         ret2 = convert(Bool, ret)
         ret2
-    end
-    function equal(instance::GdkPixbuf, _icon2::Maybe(GIcon))
-        equal(GIcon(instance), _icon2)
-    end
-    function hash(instance::GdkPixbuf)
-        hash(GIcon(instance))
-    end
-    function serialize(instance::GdkPixbuf)
-        serialize(GIcon(instance))
-    end
-    function to_string(instance::GdkPixbuf)
-        to_string(GIcon(instance))
-    end
-    function load(instance::GdkPixbuf, _size::Integer, _cancellable::Maybe(GCancellable))
-        load(GLoadableIcon(instance), _size, _cancellable)
-    end
-    function load_async(instance::GdkPixbuf, _size::Integer, _cancellable::Maybe(GCancellable), _callback::Maybe(Function))
-        load_async(GLoadableIcon(instance), _size, _cancellable, _callback)
-    end
-    function load_finish(instance::GdkPixbuf, _res::GAsyncResult)
-        load_finish(GLoadableIcon(instance), _res)
     end
     function PixbufLoader_new()
         ret = ccall(("gdk_pixbuf_loader_new", libgdkpixbuf), Ptr{GObject}, ())

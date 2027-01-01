@@ -146,11 +146,6 @@ begin
         obj !== nothing && GLib.setproperties!(obj; kwargs...)
         obj
     end
-    function GdkPixbuf(_data, _colorspace, _has_alpha::Bool, _bits_per_sample::Integer, _width::Integer, _height::Integer, _rowstride::Integer, _destroy_fn::Maybe(Function); kwargs...)
-        obj = G_.Pixbuf_new_from_data(_data, _colorspace, _has_alpha, _bits_per_sample, _width, _height, _rowstride, _destroy_fn)
-        obj !== nothing && GLib.setproperties!(obj; kwargs...)
-        obj
-    end
     function GdkPixbuf(_filename::Union{AbstractString, Symbol}; kwargs...)
         obj = G_.Pixbuf_new_from_file(_filename)
         obj !== nothing && GLib.setproperties!(obj; kwargs...)
@@ -205,11 +200,6 @@ begin
     function on_size_prepared(f, object::GdkPixbufLoader, user_data = object, after = false)
         GLib.signal_connect_generic(f, object, "size-prepared", Nothing, (Int32, Int32), after, user_data)
     end
-    function GdkPixbufDestroyNotify(pixels, data)
-        f = data
-        ret = f(pixels)
-        nothing
-    end
     function GdkPixbufModuleLoadXpmDataFunc(data)
         f = data
         ret = f()
@@ -236,11 +226,5 @@ begin
         ret = f(pixbuf, x, y, width, height)
         nothing
     end
-    function GdkPixbufSaveFunc(buf, count, error, data)
-        buf = collect(unsafe_wrap(Vector{UInt8}, buf, m_count[]))
-        f = data
-        ret = f(buf, count, error)
-        convert(Cint, ret)
-    end
-    export GdkPixbufModulePattern, _GdkPixbufModulePattern, GdkPixbufModulePatternLike, GdkPixbufFormat, GdkPixbufFormatLike, _GdkPixbufFormat, GdkPixbuf, GdkPixbufLeaf, GdkPixbufLoader, GdkPixbufLoaderLeaf, GdkPixbufNonAnim, GdkPixbufNonAnimLeaf, GdkPixbufSimpleAnim, GdkPixbufSimpleAnimLeaf, GdkPixbufSimpleAnimIter, GdkPixbufSimpleAnimIterLeaf, GdkPixbufDestroyNotify, GdkPixbufModuleLoadXpmDataFunc, GdkPixbufModulePreparedFunc, GdkPixbufModuleSizeFunc, GdkPixbufModuleUpdatedFunc, GdkPixbufSaveFunc
+    export GdkPixbufModulePattern, _GdkPixbufModulePattern, GdkPixbufModulePatternLike, GdkPixbufFormat, GdkPixbufFormatLike, _GdkPixbufFormat, GdkPixbuf, GdkPixbufLeaf, GdkPixbufLoader, GdkPixbufLoaderLeaf, GdkPixbufNonAnim, GdkPixbufNonAnimLeaf, GdkPixbufSimpleAnim, GdkPixbufSimpleAnimLeaf, GdkPixbufSimpleAnimIter, GdkPixbufSimpleAnimIterLeaf, GdkPixbufModuleLoadXpmDataFunc, GdkPixbufModulePreparedFunc, GdkPixbufModuleSizeFunc, GdkPixbufModuleUpdatedFunc
 end
