@@ -36,6 +36,11 @@ import Graphics: width, height
 export GdkPixbuf, GdkPixbufAnimation
 export width, height, slice
 
+# The `public` keyword is a syntax error in Julia 1.10.
+if VERSION >= v"1.11"
+    eval(Expr(:public, :G_, :RGB, :RGBA))
+end
+
 include("gen/gdkpixbuf_consts")
 include("gen/gdkpixbuf_structs")
 

@@ -206,6 +206,13 @@ icon[1,1] = colorant"red"
 @test icon[1,1] == GdkPixbufs.RGBA(0xff,0,0,0xff)
 end
 
+if VERSION >= v"1.11"
+@testset "Public names" begin
+    @test all(name -> Base.ispublic(GdkPixbufs, name), (:GdkPixbuf, :G_, :RGB, :RGBA))
+    @test !Base.ispublic(GdkPixbufs, :MatrixStrided)
+end
+end
+
 # Loading GdkPixbufs in this process created the loader cache, so the new process finds an existing one.
 @testset "Loaders with an existing cache" begin
 if GObjects.libdir == ""
