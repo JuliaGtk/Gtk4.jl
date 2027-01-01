@@ -518,7 +518,7 @@ begin
         ret2
     end
     function backward_find_char(instance::GtkTextIterLike, _pred::Function, _limit::Maybe(GtkTextIterLike))
-        _pred_cfunc = @cfunction(GtkTextCharPredicate, Cint, (Nothing, Ref{Function}))
+        _pred_cfunc = @cfunction(GtkTextCharPredicate, Cint, (UInt32, Ref{Function}))
         ref = Ref{Any}(_pred)
         _pred_closure = unsafe_load(convert(Ptr{Ptr{Nothing}}, Base.unsafe_convert(Ptr{Any}, ref)))
         _limit_maybe = nothing_to_null(_limit)
@@ -668,7 +668,7 @@ begin
         ret2
     end
     function forward_find_char(instance::GtkTextIterLike, _pred::Function, _limit::Maybe(GtkTextIterLike))
-        _pred_cfunc = @cfunction(GtkTextCharPredicate, Cint, (Nothing, Ref{Function}))
+        _pred_cfunc = @cfunction(GtkTextCharPredicate, Cint, (UInt32, Ref{Function}))
         ref = Ref{Any}(_pred)
         _pred_closure = unsafe_load(convert(Ptr{Ptr{Nothing}}, Base.unsafe_convert(Ptr{Any}, ref)))
         _limit_maybe = nothing_to_null(_limit)
@@ -775,8 +775,9 @@ begin
         ret
     end
     function get_char(instance::GtkTextIterLike)
-        ret = ccall(("gtk_text_iter_get_char", libgtk4), Nothing, (Ptr{_GtkTextIter},), instance)
-        nothing
+        ret = ccall(("gtk_text_iter_get_char", libgtk4), UInt32, (Ptr{_GtkTextIter},), instance)
+        ret2 = Char(ret)
+        ret2
     end
     function get_chars_in_line(instance::GtkTextIterLike)
         ret = ccall(("gtk_text_iter_get_chars_in_line", libgtk4), Int32, (Ptr{_GtkTextIter},), instance)
@@ -6297,8 +6298,9 @@ begin
         ret2
     end
     function get_invisible_char(instance::GtkEntry)
-        ret = ccall(("gtk_entry_get_invisible_char", libgtk4), Nothing, (Ptr{GObject},), instance)
-        nothing
+        ret = ccall(("gtk_entry_get_invisible_char", libgtk4), UInt32, (Ptr{GObject},), instance)
+        ret2 = Char(ret)
+        ret2
     end
     function get_max_length(instance::GtkEntry)
         ret = ccall(("gtk_entry_get_max_length", libgtk4), Int32, (Ptr{GObject},), instance)
@@ -6424,8 +6426,8 @@ begin
         ret = ccall(("gtk_entry_set_input_purpose", libgtk4), Nothing, (Ptr{GObject}, UInt32), instance, _purpose)
         nothing
     end
-    function set_invisible_char(instance::GtkEntry, _ch)
-        ret = ccall(("gtk_entry_set_invisible_char", libgtk4), Nothing, (Ptr{GObject}, Nothing), instance, _ch)
+    function set_invisible_char(instance::GtkEntry, _ch::Union{AbstractChar, Integer})
+        ret = ccall(("gtk_entry_set_invisible_char", libgtk4), Nothing, (Ptr{GObject}, UInt32), instance, _ch)
         nothing
     end
     function set_max_length(instance::GtkEntry, _max::Integer)
@@ -19141,8 +19143,9 @@ begin
         ret2
     end
     function get_invisible_char(instance::GtkText)
-        ret = ccall(("gtk_text_get_invisible_char", libgtk4), Nothing, (Ptr{GObject},), instance)
-        nothing
+        ret = ccall(("gtk_text_get_invisible_char", libgtk4), UInt32, (Ptr{GObject},), instance)
+        ret2 = Char(ret)
+        ret2
     end
     function get_max_length(instance::GtkText)
         ret = ccall(("gtk_text_get_max_length", libgtk4), Int32, (Ptr{GObject},), instance)
@@ -19217,8 +19220,8 @@ begin
         ret = ccall(("gtk_text_set_input_purpose", libgtk4), Nothing, (Ptr{GObject}, UInt32), instance, _purpose)
         nothing
     end
-    function set_invisible_char(instance::GtkText, _ch)
-        ret = ccall(("gtk_text_set_invisible_char", libgtk4), Nothing, (Ptr{GObject}, Nothing), instance, _ch)
+    function set_invisible_char(instance::GtkText, _ch::Union{AbstractChar, Integer})
+        ret = ccall(("gtk_text_set_invisible_char", libgtk4), Nothing, (Ptr{GObject}, UInt32), instance, _ch)
         nothing
     end
     function set_max_length(instance::GtkText, _length::Integer)

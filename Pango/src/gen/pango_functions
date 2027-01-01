@@ -19,14 +19,6 @@ begin
         ret2 = convert(PangoAttributeLike, ret, true)
         ret2
     end
-    function attr_break(_text::Union{AbstractString, Symbol}, _length::Integer, _attr_list::PangoAttrList, _offset::Integer)
-        m_attrs = Ref{Ptr{_PangoLogAttr}}()
-        _attrs_len = length(_attrs)
-        ret = ccall(("pango_attr_break", libpango), Nothing, (Cstring, Int32, Ptr{PangoAttrList}, Int32, Ptr{Ptr{_PangoLogAttr}}, Int32), _text, _length, _attr_list, _offset, m_attrs, _attrs_len)
-        _attrs = m_attrs[]
-        _attrs = collect(unsafe_wrap(Vector{_PangoLogAttr}, _attrs, m_attrs_len[]))
-        _attrs
-    end
     function attr_fallback_new(_enable_fallback::Bool)
         ret = ccall(("pango_attr_fallback_new", libpango), Ptr{_PangoAttribute}, (Cint,), _enable_fallback)
         ret2 = convert(PangoAttributeLike, ret, true)
@@ -212,20 +204,6 @@ begin
         ret2 = convert(PangoAttributeLike, ret, true)
         ret2
     end
-    function bidi_type_for_unichar(_ch)
-        ret = ccall(("pango_bidi_type_for_unichar", libpango), UInt32, (Nothing,), _ch)
-        ret2 = BidiType(ret)
-        ret2
-    end
-    function default_break(_text::Union{AbstractString, Symbol}, _length::Integer, _analysis::Maybe(PangoAnalysisLike))
-        _analysis_maybe = nothing_to_null(_analysis)
-        m_attrs = Ref{Ptr{_PangoLogAttr}}()
-        _attrs_len = length(_attrs)
-        ret = ccall(("pango_default_break", libpango), Nothing, (Cstring, Int32, Ptr{_PangoAnalysis}, Ptr{Ptr{_PangoLogAttr}}, Int32), _text, _length, _analysis_maybe, m_attrs, _attrs_len)
-        _attrs = m_attrs[]
-        _attrs = collect(unsafe_wrap(Vector{_PangoLogAttr}, _attrs, m_attrs_len[]))
-        _attrs
-    end
     function extents_to_pixels(_inclusive::_PangoRectangle, _nearest::_PangoRectangle)
         m_inclusive = Ref{_PangoRectangle}()
         m_inclusive[] = Base.cconvert(_PangoRectangle, _inclusive)
@@ -256,14 +234,6 @@ begin
         ret2 = convert(PangoFontDescription, ret, true)
         ret2
     end
-    function get_log_attrs(_text::Union{AbstractString, Symbol}, _length::Integer, _level::Integer, _language::PangoLanguage)
-        m_attrs = Ref{Ptr{_PangoLogAttr}}()
-        _attrs_len = length(_attrs)
-        ret = ccall(("pango_get_log_attrs", libpango), Nothing, (Cstring, Int32, Int32, Ptr{PangoLanguage}, Ptr{Ptr{_PangoLogAttr}}, Int32), _text, _length, _level, _language, m_attrs, _attrs_len)
-        _attrs = m_attrs[]
-        _attrs = collect(unsafe_wrap(Vector{_PangoLogAttr}, _attrs, m_attrs_len[]))
-        _attrs
-    end
     function gravity_get_for_matrix(_matrix::Maybe(PangoMatrixLike))
         _matrix_maybe = nothing_to_null(_matrix)
         ret = ccall(("pango_gravity_get_for_matrix", libpango), UInt32, (Ptr{_PangoMatrix},), _matrix_maybe)
@@ -284,8 +254,8 @@ begin
         ret = ccall(("pango_gravity_to_rotation", libpango), Float64, (UInt32,), _gravity)
         ret
     end
-    function is_zero_width(_ch)
-        ret = ccall(("pango_is_zero_width", libpango), Cint, (Nothing,), _ch)
+    function is_zero_width(_ch::Union{AbstractChar, Integer})
+        ret = ccall(("pango_is_zero_width", libpango), Cint, (UInt32,), _ch)
         ret2 = convert(Bool, ret)
         ret2
     end
@@ -319,9 +289,9 @@ begin
     function markup_parser_finish(_context::GMarkupParseContext)
         m_attr_list = Ref{Ptr{PangoAttrList}}()
         m_text = Ref{Cstring}()
-        m_accel_char = Ref{Nothing}()
+        m_accel_char = Ref{UInt32}()
         err = err_buf()
-        ret = ccall(("pango_markup_parser_finish", libpango), Cint, (Ptr{GMarkupParseContext}, Ptr{Ptr{PangoAttrList}}, Ptr{Cstring}, Ptr{Nothing}, Ptr{Ptr{GError}}), _context, m_attr_list, m_text, m_accel_char, err)
+        ret = ccall(("pango_markup_parser_finish", libpango), Cint, (Ptr{GMarkupParseContext}, Ptr{Ptr{PangoAttrList}}, Ptr{Cstring}, Ptr{UInt32}, Ptr{Ptr{GError}}), _context, m_attr_list, m_text, m_accel_char, err)
         check_err(err)
         ret2 = convert(Bool, ret)
         _attr_list = m_attr_list[]
@@ -329,19 +299,20 @@ begin
         _text = m_text[]
         _text = string_or_nothing(_text, true)
         _accel_char = m_accel_char[]
+        _accel_char = Char(_accel_char)
         (ret2, _attr_list, _text, _accel_char)
     end
-    function markup_parser_new(_accel_marker)
-        ret = ccall(("pango_markup_parser_new", libpango), Ptr{GMarkupParseContext}, (Nothing,), _accel_marker)
+    function markup_parser_new(_accel_marker::Union{AbstractChar, Integer})
+        ret = ccall(("pango_markup_parser_new", libpango), Ptr{GMarkupParseContext}, (UInt32,), _accel_marker)
         ret2 = convert(GMarkupParseContext, ret, false)
         ret2
     end
-    function parse_markup(_markup_text::Union{AbstractString, Symbol}, _length::Integer, _accel_marker)
+    function parse_markup(_markup_text::Union{AbstractString, Symbol}, _length::Integer, _accel_marker::Union{AbstractChar, Integer})
         m_attr_list = Ref{Ptr{PangoAttrList}}()
         m_text = Ref{Cstring}()
-        m_accel_char = Ref{Nothing}()
+        m_accel_char = Ref{UInt32}()
         err = err_buf()
-        ret = ccall(("pango_parse_markup", libpango), Cint, (Cstring, Int32, Nothing, Ptr{Ptr{PangoAttrList}}, Ptr{Cstring}, Ptr{Nothing}, Ptr{Ptr{GError}}), _markup_text, _length, _accel_marker, m_attr_list, m_text, m_accel_char, err)
+        ret = ccall(("pango_parse_markup", libpango), Cint, (Cstring, Int32, UInt32, Ptr{Ptr{PangoAttrList}}, Ptr{Cstring}, Ptr{UInt32}, Ptr{Ptr{GError}}), _markup_text, _length, _accel_marker, m_attr_list, m_text, m_accel_char, err)
         check_err(err)
         ret2 = convert(Bool, ret)
         _attr_list = m_attr_list[]
@@ -349,6 +320,7 @@ begin
         _text = m_text[]
         _text = string_or_nothing(_text, true)
         _accel_char = m_accel_char[]
+        _accel_char = Char(_accel_char)
         (ret2, _attr_list, _text, _accel_char)
     end
     function parse_stretch(_str::Union{AbstractString, Symbol}, _warn::Bool)
@@ -403,49 +375,13 @@ begin
         ret2 = convert_if_not_null(PangoLanguage, ret, true)
         ret2
     end
-    function shape(_text::Union{AbstractString, Symbol}, _length::Integer, _analysis::PangoAnalysisLike)
-        m_glyphs = Ref{_PangoGlyphString}()
-        ret = ccall(("pango_shape", libpango), Nothing, (Cstring, Int32, Ptr{_PangoAnalysis}, Ptr{_PangoGlyphString}), _text, _length, _analysis, m_glyphs)
-        _glyphs = m_glyphs[]
-        _glyphs
-    end
-    function shape_full(_item_text::Union{AbstractString, Symbol}, _item_length::Integer, _paragraph_text::Maybe(Union{AbstractString, Symbol}), _paragraph_length::Integer, _analysis::PangoAnalysisLike)
-        _paragraph_text_maybe = nothing_to_null(_paragraph_text)
-        m_glyphs = Ref{_PangoGlyphString}()
-        ret = ccall(("pango_shape_full", libpango), Nothing, (Cstring, Int32, Cstring, Int32, Ptr{_PangoAnalysis}, Ptr{_PangoGlyphString}), _item_text, _item_length, _paragraph_text_maybe, _paragraph_length, _analysis, m_glyphs)
-        _glyphs = m_glyphs[]
-        _glyphs
-    end
-    function shape_item(_item::PangoItemLike, _paragraph_text::Maybe(Union{AbstractString, Symbol}), _paragraph_length::Integer, _log_attrs::Maybe(PangoLogAttrLike), _flags)
-        _paragraph_text_maybe = nothing_to_null(_paragraph_text)
-        _log_attrs_maybe = nothing_to_null(_log_attrs)
-        m_glyphs = Ref{_PangoGlyphString}()
-        ret = ccall(("pango_shape_item", libpango), Nothing, (Ptr{_PangoItem}, Cstring, Int32, Ptr{_PangoLogAttr}, Ptr{_PangoGlyphString}, UInt32), _item, _paragraph_text_maybe, _paragraph_length, _log_attrs_maybe, m_glyphs, _flags)
-        _glyphs = m_glyphs[]
-        _glyphs
-    end
-    function shape_with_flags(_item_text::Union{AbstractString, Symbol}, _item_length::Integer, _paragraph_text::Maybe(Union{AbstractString, Symbol}), _paragraph_length::Integer, _analysis::PangoAnalysisLike, _flags)
-        _paragraph_text_maybe = nothing_to_null(_paragraph_text)
-        m_glyphs = Ref{_PangoGlyphString}()
-        ret = ccall(("pango_shape_with_flags", libpango), Nothing, (Cstring, Int32, Cstring, Int32, Ptr{_PangoAnalysis}, Ptr{_PangoGlyphString}, UInt32), _item_text, _item_length, _paragraph_text_maybe, _paragraph_length, _analysis, m_glyphs, _flags)
-        _glyphs = m_glyphs[]
-        _glyphs
-    end
     function tab_array_from_string(_text::Union{AbstractString, Symbol})
         ret = ccall(("pango_tab_array_from_string", libpango), Ptr{PangoTabArray}, (Cstring,), _text)
         ret2 = convert_if_not_null(PangoTabArray, ret, true)
         ret2
     end
-    function tailor_break(_text::Union{AbstractString, Symbol}, _length::Integer, _analysis::PangoAnalysisLike, _offset::Integer)
-        m_attrs = Ref{Ptr{_PangoLogAttr}}()
-        _attrs_len = length(_attrs)
-        ret = ccall(("pango_tailor_break", libpango), Nothing, (Cstring, Int32, Ptr{_PangoAnalysis}, Int32, Ptr{Ptr{_PangoLogAttr}}, Int32), _text, _length, _analysis, _offset, m_attrs, _attrs_len)
-        _attrs = m_attrs[]
-        _attrs = collect(unsafe_wrap(Vector{_PangoLogAttr}, _attrs, m_attrs_len[]))
-        _attrs
-    end
-    function unichar_direction(_ch)
-        ret = ccall(("pango_unichar_direction", libpango), UInt32, (Nothing,), _ch)
+    function unichar_direction(_ch::Union{AbstractChar, Integer})
+        ret = ccall(("pango_unichar_direction", libpango), UInt32, (UInt32,), _ch)
         ret2 = Direction(ret)
         ret2
     end

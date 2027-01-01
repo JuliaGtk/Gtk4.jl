@@ -2301,12 +2301,12 @@ begin
         ret2
     end
     function ucs4_to_utf16(_str)
-        _str_arr = convert(Vector{Nothing}, _str)
+        _str_arr = convert(Vector{UInt32}, _str)
         m_items_read = Ref{Int64}()
         m_items_written = Ref{Int64}()
         _len = length(_str)
         err = err_buf()
-        ret = ccall(("g_ucs4_to_utf16", libglib), Ptr{UInt16}, (Ptr{Nothing}, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str_arr, _len, m_items_read, m_items_written, err)
+        ret = ccall(("g_ucs4_to_utf16", libglib), Ptr{UInt16}, (Ptr{UInt32}, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str_arr, _len, m_items_read, m_items_written, err)
         check_err(err)
         ret2 = convert(UInt16, ret)
         _items_read = m_items_read[]
@@ -2314,187 +2314,181 @@ begin
         (ret2, _items_read, _items_written)
     end
     function ucs4_to_utf8(_str)
-        _str_arr = convert(Vector{Nothing}, _str)
+        _str_arr = convert(Vector{UInt32}, _str)
         m_items_read = Ref{Int64}()
         m_items_written = Ref{Int64}()
         _len = length(_str)
         err = err_buf()
-        ret = ccall(("g_ucs4_to_utf8", libglib), Cstring, (Ptr{Nothing}, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str_arr, _len, m_items_read, m_items_written, err)
+        ret = ccall(("g_ucs4_to_utf8", libglib), Cstring, (Ptr{UInt32}, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str_arr, _len, m_items_read, m_items_written, err)
         check_err(err)
         ret2 = string_or_nothing(ret, true)
         _items_read = m_items_read[]
         _items_written = m_items_written[]
         (ret2, _items_read, _items_written)
     end
-    function unichar_break_type(_c)
-        ret = ccall(("g_unichar_break_type", libglib), UInt32, (Nothing,), _c)
+    function unichar_break_type(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_break_type", libglib), UInt32, (UInt32,), _c)
         ret2 = UnicodeBreakType(ret)
         ret2
     end
-    function unichar_combining_class(_uc)
-        ret = ccall(("g_unichar_combining_class", libglib), Int32, (Nothing,), _uc)
+    function unichar_combining_class(_uc::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_combining_class", libglib), Int32, (UInt32,), _uc)
         ret
     end
-    function unichar_compose(_a, _b)
-        m_ch = Ref{Nothing}()
-        ret = ccall(("g_unichar_compose", libglib), Cint, (Nothing, Nothing, Ptr{Nothing}), _a, _b, m_ch)
+    function unichar_compose(_a::Union{AbstractChar, Integer}, _b::Union{AbstractChar, Integer})
+        m_ch = Ref{UInt32}()
+        ret = ccall(("g_unichar_compose", libglib), Cint, (UInt32, UInt32, Ptr{UInt32}), _a, _b, m_ch)
         ret2 = convert(Bool, ret)
         _ch = m_ch[]
+        _ch = Char(_ch)
         (ret2, _ch)
     end
-    function unichar_decompose(_ch)
-        m_a = Ref{Nothing}()
-        m_b = Ref{Nothing}()
-        ret = ccall(("g_unichar_decompose", libglib), Cint, (Nothing, Ptr{Nothing}, Ptr{Nothing}), _ch, m_a, m_b)
+    function unichar_decompose(_ch::Union{AbstractChar, Integer})
+        m_a = Ref{UInt32}()
+        m_b = Ref{UInt32}()
+        ret = ccall(("g_unichar_decompose", libglib), Cint, (UInt32, Ptr{UInt32}, Ptr{UInt32}), _ch, m_a, m_b)
         ret2 = convert(Bool, ret)
         _a = m_a[]
+        _a = Char(_a)
         _b = m_b[]
+        _b = Char(_b)
         (ret2, _a, _b)
     end
-    function unichar_digit_value(_c)
-        ret = ccall(("g_unichar_digit_value", libglib), Int32, (Nothing,), _c)
+    function unichar_digit_value(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_digit_value", libglib), Int32, (UInt32,), _c)
         ret
     end
-    function unichar_fully_decompose(_ch, _compat::Bool, _result_len::Integer)
-        m_result = Ref{Nothing}()
-        ret = ccall(("g_unichar_fully_decompose", libglib), UInt64, (Nothing, Cint, Ptr{Nothing}, UInt64), _ch, _compat, m_result, _result_len)
-        _result = m_result[]
-        (ret, _result)
-    end
-    function unichar_get_mirror_char(_ch)
-        m_mirrored_ch = Ref{Nothing}()
-        ret = ccall(("g_unichar_get_mirror_char", libglib), Cint, (Nothing, Ptr{Nothing}), _ch, m_mirrored_ch)
+    function unichar_get_mirror_char(_ch::Union{AbstractChar, Integer})
+        m_mirrored_ch = Ref{UInt32}()
+        ret = ccall(("g_unichar_get_mirror_char", libglib), Cint, (UInt32, Ptr{UInt32}), _ch, m_mirrored_ch)
         ret2 = convert(Bool, ret)
         _mirrored_ch = m_mirrored_ch[]
+        _mirrored_ch = Char(_mirrored_ch)
         (ret2, _mirrored_ch)
     end
-    function unichar_get_script(_ch)
-        ret = ccall(("g_unichar_get_script", libglib), Int32, (Nothing,), _ch)
+    function unichar_get_script(_ch::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_get_script", libglib), Int32, (UInt32,), _ch)
         ret2 = UnicodeScript(ret)
         ret2
     end
-    function unichar_isalnum(_c)
-        ret = ccall(("g_unichar_isalnum", libglib), Cint, (Nothing,), _c)
+    function unichar_isalnum(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isalnum", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isalpha(_c)
-        ret = ccall(("g_unichar_isalpha", libglib), Cint, (Nothing,), _c)
+    function unichar_isalpha(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isalpha", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_iscntrl(_c)
-        ret = ccall(("g_unichar_iscntrl", libglib), Cint, (Nothing,), _c)
+    function unichar_iscntrl(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_iscntrl", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isdefined(_c)
-        ret = ccall(("g_unichar_isdefined", libglib), Cint, (Nothing,), _c)
+    function unichar_isdefined(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isdefined", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isdigit(_c)
-        ret = ccall(("g_unichar_isdigit", libglib), Cint, (Nothing,), _c)
+    function unichar_isdigit(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isdigit", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isgraph(_c)
-        ret = ccall(("g_unichar_isgraph", libglib), Cint, (Nothing,), _c)
+    function unichar_isgraph(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isgraph", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_islower(_c)
-        ret = ccall(("g_unichar_islower", libglib), Cint, (Nothing,), _c)
+    function unichar_islower(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_islower", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_ismark(_c)
-        ret = ccall(("g_unichar_ismark", libglib), Cint, (Nothing,), _c)
+    function unichar_ismark(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_ismark", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isprint(_c)
-        ret = ccall(("g_unichar_isprint", libglib), Cint, (Nothing,), _c)
+    function unichar_isprint(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isprint", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_ispunct(_c)
-        ret = ccall(("g_unichar_ispunct", libglib), Cint, (Nothing,), _c)
+    function unichar_ispunct(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_ispunct", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isspace(_c)
-        ret = ccall(("g_unichar_isspace", libglib), Cint, (Nothing,), _c)
+    function unichar_isspace(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isspace", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_istitle(_c)
-        ret = ccall(("g_unichar_istitle", libglib), Cint, (Nothing,), _c)
+    function unichar_istitle(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_istitle", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isupper(_c)
-        ret = ccall(("g_unichar_isupper", libglib), Cint, (Nothing,), _c)
+    function unichar_isupper(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isupper", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_iswide(_c)
-        ret = ccall(("g_unichar_iswide", libglib), Cint, (Nothing,), _c)
+    function unichar_iswide(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_iswide", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_iswide_cjk(_c)
-        ret = ccall(("g_unichar_iswide_cjk", libglib), Cint, (Nothing,), _c)
+    function unichar_iswide_cjk(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_iswide_cjk", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_isxdigit(_c)
-        ret = ccall(("g_unichar_isxdigit", libglib), Cint, (Nothing,), _c)
+    function unichar_isxdigit(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_isxdigit", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_iszerowidth(_c)
-        ret = ccall(("g_unichar_iszerowidth", libglib), Cint, (Nothing,), _c)
+    function unichar_iszerowidth(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_iszerowidth", libglib), Cint, (UInt32,), _c)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_to_utf8(_c)
-        m_outbuf = Ref{Cstring}()
-        ret = ccall(("g_unichar_to_utf8", libglib), Int32, (Nothing, Ptr{Cstring}), _c, m_outbuf)
-        _outbuf = m_outbuf[]
-        _outbuf = string_or_nothing(_outbuf, false)
-        (ret, _outbuf)
+    function unichar_tolower(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_tolower", libglib), UInt32, (UInt32,), _c)
+        ret2 = Char(ret)
+        ret2
     end
-    function unichar_tolower(_c)
-        ret = ccall(("g_unichar_tolower", libglib), Nothing, (Nothing,), _c)
-        nothing
+    function unichar_totitle(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_totitle", libglib), UInt32, (UInt32,), _c)
+        ret2 = Char(ret)
+        ret2
     end
-    function unichar_totitle(_c)
-        ret = ccall(("g_unichar_totitle", libglib), Nothing, (Nothing,), _c)
-        nothing
+    function unichar_toupper(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_toupper", libglib), UInt32, (UInt32,), _c)
+        ret2 = Char(ret)
+        ret2
     end
-    function unichar_toupper(_c)
-        ret = ccall(("g_unichar_toupper", libglib), Nothing, (Nothing,), _c)
-        nothing
-    end
-    function unichar_type(_c)
-        ret = ccall(("g_unichar_type", libglib), UInt32, (Nothing,), _c)
+    function unichar_type(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_type", libglib), UInt32, (UInt32,), _c)
         ret2 = UnicodeType(ret)
         ret2
     end
-    function unichar_validate(_ch)
-        ret = ccall(("g_unichar_validate", libglib), Cint, (Nothing,), _ch)
+    function unichar_validate(_ch::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_validate", libglib), Cint, (UInt32,), _ch)
         ret2 = convert(Bool, ret)
         ret2
     end
-    function unichar_xdigit_value(_c)
-        ret = ccall(("g_unichar_xdigit_value", libglib), Int32, (Nothing,), _c)
+    function unichar_xdigit_value(_c::Union{AbstractChar, Integer})
+        ret = ccall(("g_unichar_xdigit_value", libglib), Int32, (UInt32,), _c)
         ret
     end
     function unicode_canonical_ordering(_string)
-        _string_arr = convert(Vector{Nothing}, _string)
+        _string_arr = convert(Vector{UInt32}, _string)
         _len = length(_string)
-        ret = ccall(("g_unicode_canonical_ordering", libglib), Nothing, (Ptr{Nothing}, UInt64), _string_arr, _len)
+        ret = ccall(("g_unicode_canonical_ordering", libglib), Nothing, (Ptr{UInt32}, UInt64), _string_arr, _len)
         nothing
     end
     function unicode_script_from_iso15924(_iso15924::Integer)
@@ -2720,12 +2714,11 @@ begin
         m_items_written = Ref{Int64}()
         _len = length(_str)
         err = err_buf()
-        ret = ccall(("g_utf16_to_ucs4", libglib), Ptr{Nothing}, (Ptr{UInt16}, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str_arr, _len, m_items_read, m_items_written, err)
+        ret = ccall(("g_utf16_to_ucs4", libglib), Ptr{UInt32}, (Ptr{UInt16}, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str_arr, _len, m_items_read, m_items_written, err)
         check_err(err)
-        ret2 = convert(Nothing, ret)
         _items_read = m_items_read[]
         _items_written = m_items_written[]
-        (ret2, _items_read, _items_written)
+        (ret, _items_read, _items_written)
     end
     function utf16_to_utf8(_str)
         _str_arr = convert(Vector{UInt16}, _str)
@@ -2771,12 +2764,9 @@ begin
         ret2
     end
     function utf8_get_char(_p::Union{AbstractString, Symbol})
-        ret = ccall(("g_utf8_get_char", libglib), Nothing, (Cstring,), _p)
-        nothing
-    end
-    function utf8_get_char_validated(_p::Union{AbstractString, Symbol}, _max_len::Integer)
-        ret = ccall(("g_utf8_get_char_validated", libglib), Nothing, (Cstring, Int64), _p, _max_len)
-        nothing
+        ret = ccall(("g_utf8_get_char", libglib), UInt32, (Cstring,), _p)
+        ret2 = Char(ret)
+        ret2
     end
     function utf8_make_valid(_str::Union{AbstractString, Symbol}, _len::Integer)
         ret = ccall(("g_utf8_make_valid", libglib), Cstring, (Cstring, Int64), _str, _len)
@@ -2802,8 +2792,8 @@ begin
         ret2 = string_or_nothing(ret, false)
         ret2
     end
-    function utf8_strchr(_p::Union{AbstractString, Symbol}, _len::Integer, _c)
-        ret = ccall(("g_utf8_strchr", libglib), Cstring, (Cstring, Int64, Nothing), _p, _len, _c)
+    function utf8_strchr(_p::Union{AbstractString, Symbol}, _len::Integer, _c::Union{AbstractChar, Integer})
+        ret = ccall(("g_utf8_strchr", libglib), Cstring, (Cstring, Int64, UInt32), _p, _len, _c)
         ret2 = string_or_nothing(ret, false)
         ret2
     end
@@ -2821,8 +2811,8 @@ begin
         ret2 = string_or_nothing(ret, false)
         ret2
     end
-    function utf8_strrchr(_p::Union{AbstractString, Symbol}, _len::Integer, _c)
-        ret = ccall(("g_utf8_strrchr", libglib), Cstring, (Cstring, Int64, Nothing), _p, _len, _c)
+    function utf8_strrchr(_p::Union{AbstractString, Symbol}, _len::Integer, _c::Union{AbstractChar, Integer})
+        ret = ccall(("g_utf8_strrchr", libglib), Cstring, (Cstring, Int64, UInt32), _p, _len, _c)
         ret2 = string_or_nothing(ret, false)
         ret2
     end
@@ -2845,19 +2835,17 @@ begin
         m_items_read = Ref{Int64}()
         m_items_written = Ref{Int64}()
         err = err_buf()
-        ret = ccall(("g_utf8_to_ucs4", libglib), Ptr{Nothing}, (Cstring, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str, _len, m_items_read, m_items_written, err)
+        ret = ccall(("g_utf8_to_ucs4", libglib), Ptr{UInt32}, (Cstring, Int64, Ptr{Int64}, Ptr{Int64}, Ptr{Ptr{GError}}), _str, _len, m_items_read, m_items_written, err)
         check_err(err)
-        ret2 = convert(Nothing, ret)
         _items_read = m_items_read[]
         _items_written = m_items_written[]
-        (ret2, _items_read, _items_written)
+        (ret, _items_read, _items_written)
     end
     function utf8_to_ucs4_fast(_str::Union{AbstractString, Symbol}, _len::Integer)
         m_items_written = Ref{Int64}()
-        ret = ccall(("g_utf8_to_ucs4_fast", libglib), Ptr{Nothing}, (Cstring, Int64, Ptr{Int64}), _str, _len, m_items_written)
-        ret2 = convert(Nothing, ret)
+        ret = ccall(("g_utf8_to_ucs4_fast", libglib), Ptr{UInt32}, (Cstring, Int64, Ptr{Int64}), _str, _len, m_items_written)
         _items_written = m_items_written[]
-        (ret2, _items_written)
+        (ret, _items_written)
     end
     function utf8_to_utf16(_str::Union{AbstractString, Symbol}, _len::Integer)
         m_items_read = Ref{Int64}()

@@ -914,9 +914,6 @@ begin
     function is_readable(instance::GConverterInputStream)
         is_readable(GPollableInputStream(instance))
     end
-    function read_nonblocking(instance::GConverterInputStream, _cancellable::Maybe(GCancellable))
-        read_nonblocking(GPollableInputStream(instance), _cancellable)
-    end
     function ConverterOutputStream_new(_base_stream::GOutputStream, _converter::GConverter)
         ret = ccall(("g_converter_output_stream_new", libgio), Ptr{GObject}, (Ptr{GObject}, Ptr{GObject}), _base_stream, _converter)
         ret2 = GConverterOutputStreamLeaf(ret, true)
@@ -2703,47 +2700,6 @@ begin
         ret2 = convert(Bool, ret)
         ret2
     end
-    function read(instance::GInputStream, _cancellable::Maybe(GCancellable))
-        m_buffer = Ref{Ptr{UInt8}}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        _count = length(_buffer)
-        err = err_buf()
-        ret = ccall(("g_input_stream_read", libgio), Int64, (Ptr{GObject}, Ptr{Ptr{UInt8}}, UInt64, Ptr{GObject}, Ptr{Ptr{GError}}), instance, m_buffer, _count, _cancellable_maybe, err)
-        check_err(err)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_count[]))
-        (ret, _buffer)
-    end
-    function read_all(instance::GInputStream, _cancellable::Maybe(GCancellable))
-        m_buffer = Ref{Ptr{UInt8}}()
-        m_bytes_read = Ref{UInt64}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        _count = length(_buffer)
-        err = err_buf()
-        ret = ccall(("g_input_stream_read_all", libgio), Cint, (Ptr{GObject}, Ptr{Ptr{UInt8}}, UInt64, Ptr{UInt64}, Ptr{GObject}, Ptr{Ptr{GError}}), instance, m_buffer, _count, m_bytes_read, _cancellable_maybe, err)
-        check_err(err)
-        ret2 = convert(Bool, ret)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_count[]))
-        _bytes_read = m_bytes_read[]
-        (ret2, _buffer, _bytes_read)
-    end
-    function read_all_async(instance::GInputStream, _io_priority::Integer, _cancellable::Maybe(GCancellable), _callback::Maybe(Function))
-        m_buffer = Ref{Ptr{UInt8}}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        if _callback === nothing
-            _callback_cfunc = C_NULL
-            _callback_closure = C_NULL
-        else
-            _callback_cfunc = @cfunction(GAsyncReadyCallback, Nothing, (Ptr{GObject}, Ptr{GObject}, Ref{Function}))
-            _callback_closure = GLib.gc_ref(_callback)
-        end
-        _count = length(_buffer)
-        ret = ccall(("g_input_stream_read_all_async", libgio), Nothing, (Ptr{GObject}, Ptr{Ptr{UInt8}}, UInt64, Int32, Ptr{GObject}, Ptr{Cvoid}, Ptr{Nothing}), instance, m_buffer, _count, _io_priority, _cancellable_maybe, _callback_cfunc, _callback_closure)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_count[]))
-        _buffer
-    end
     function read_all_finish(instance::GInputStream, _result::GAsyncResult)
         m_bytes_read = Ref{UInt64}()
         err = err_buf()
@@ -2752,22 +2708,6 @@ begin
         ret2 = convert(Bool, ret)
         _bytes_read = m_bytes_read[]
         (ret2, _bytes_read)
-    end
-    function read_async(instance::GInputStream, _io_priority::Integer, _cancellable::Maybe(GCancellable), _callback::Maybe(Function))
-        m_buffer = Ref{Ptr{UInt8}}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        if _callback === nothing
-            _callback_cfunc = C_NULL
-            _callback_closure = C_NULL
-        else
-            _callback_cfunc = @cfunction(GAsyncReadyCallback, Nothing, (Ptr{GObject}, Ptr{GObject}, Ref{Function}))
-            _callback_closure = GLib.gc_ref(_callback)
-        end
-        _count = length(_buffer)
-        ret = ccall(("g_input_stream_read_async", libgio), Nothing, (Ptr{GObject}, Ptr{Ptr{UInt8}}, UInt64, Int32, Ptr{GObject}, Ptr{Cvoid}, Ptr{Nothing}), instance, m_buffer, _count, _io_priority, _cancellable_maybe, _callback_cfunc, _callback_closure)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_count[]))
-        _buffer
     end
     function read_bytes(instance::GInputStream, _count::Integer, _cancellable::Maybe(GCancellable))
         _cancellable_maybe = nothing_to_null(_cancellable)
@@ -2927,9 +2867,6 @@ begin
     end
     function is_readable(instance::GMemoryInputStream)
         is_readable(GPollableInputStream(instance))
-    end
-    function read_nonblocking(instance::GMemoryInputStream, _cancellable::Maybe(GCancellable))
-        read_nonblocking(GPollableInputStream(instance), _cancellable)
     end
     function can_seek(instance::GMemoryInputStream)
         can_seek(GSeekable(instance))
@@ -4608,17 +4545,6 @@ begin
         ret2 = convert(Bool, ret)
         ret2
     end
-    function receive(instance::GSocket, _cancellable::Maybe(GCancellable))
-        m_buffer = Ref{Ptr{UInt8}}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        _size = length(_buffer)
-        err = err_buf()
-        ret = ccall(("g_socket_receive", libgio), Int64, (Ptr{GObject}, Ptr{Ptr{UInt8}}, UInt64, Ptr{GObject}, Ptr{Ptr{GError}}), instance, m_buffer, _size, _cancellable_maybe, err)
-        check_err(err)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_size[]))
-        (ret, _buffer)
-    end
     function receive_bytes(instance::GSocket, _size::Integer, _timeout_us::Integer, _cancellable::Maybe(GCancellable))
         _cancellable_maybe = nothing_to_null(_cancellable)
         err = err_buf()
@@ -4637,20 +4563,6 @@ begin
         _address = m_address[]
         _address = convert(GSocketAddress, _address, true)
         (ret2, _address)
-    end
-    function receive_from(instance::GSocket, _cancellable::Maybe(GCancellable))
-        m_address = Ref{Ptr{GObject}}()
-        m_buffer = Ref{Ptr{UInt8}}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        _size = length(_buffer)
-        err = err_buf()
-        ret = ccall(("g_socket_receive_from", libgio), Int64, (Ptr{GObject}, Ptr{Ptr{GObject}}, Ptr{Ptr{UInt8}}, UInt64, Ptr{GObject}, Ptr{Ptr{GError}}), instance, m_address, m_buffer, _size, _cancellable_maybe, err)
-        check_err(err)
-        _address = m_address[]
-        _address = convert(GSocketAddress, _address, true)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_size[]))
-        (ret, _address, _buffer)
     end
     function receive_message(instance::GSocket, _vectors, _flags::Integer, _cancellable::Maybe(GCancellable))
         m_address = Ref{Ptr{GObject}}()
@@ -4675,17 +4587,6 @@ begin
         _num_messages = m_num_messages[]
         _flags = m_flags[]
         (ret, _address, _messages, _flags)
-    end
-    function receive_with_blocking(instance::GSocket, _blocking::Bool, _cancellable::Maybe(GCancellable))
-        m_buffer = Ref{Ptr{UInt8}}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        _size = length(_buffer)
-        err = err_buf()
-        ret = ccall(("g_socket_receive_with_blocking", libgio), Int64, (Ptr{GObject}, Ptr{Ptr{UInt8}}, UInt64, Cint, Ptr{GObject}, Ptr{Ptr{GError}}), instance, m_buffer, _size, _blocking, _cancellable_maybe, err)
-        check_err(err)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_size[]))
-        (ret, _buffer)
     end
     function send(instance::GSocket, _buffer, _cancellable::Maybe(GCancellable))
         _buffer_arr = convert(Vector{UInt8}, _buffer)
@@ -8503,17 +8404,6 @@ begin
         ret = ccall(("g_pollable_input_stream_is_readable", libgio), Cint, (Ptr{GObject},), instance)
         ret2 = convert(Bool, ret)
         ret2
-    end
-    function read_nonblocking(instance::GPollableInputStream, _cancellable::Maybe(GCancellable))
-        m_buffer = Ref{Ptr{UInt8}}()
-        _cancellable_maybe = nothing_to_null(_cancellable)
-        _count = length(_buffer)
-        err = err_buf()
-        ret = ccall(("g_pollable_input_stream_read_nonblocking", libgio), Int64, (Ptr{GObject}, Ptr{Ptr{UInt8}}, UInt64, Ptr{GObject}, Ptr{Ptr{GError}}), instance, m_buffer, _count, _cancellable_maybe, err)
-        check_err(err)
-        _buffer = m_buffer[]
-        _buffer = collect(unsafe_wrap(Vector{UInt8}, _buffer, m_count[]))
-        (ret, _buffer)
     end
     function get_power_saver_enabled(instance::GPowerProfileMonitor)
         ret = ccall(("g_power_profile_monitor_get_power_saver_enabled", libgio), Cint, (Ptr{GObject},), instance)

@@ -101,7 +101,10 @@ skiplist=[:convert,:atomic_rc_box_release_full,:child_watch_add,:datalist_foreac
           :timeout_source_new,:timeout_source_new_seconds,:unix_fd_source_new,:async_queue_new,
           :unix_signal_source_new,:datalist_id_remove_multiple,:base64_encode_close,
           :base64_encode_step,:sequence_insert_before,:sequence_range_get_midpoint,
-          :list_push_allocator,:node_push_allocator,:slist_push_allocator,:sequence_foreach_range,:sequence_sort_changed,:sequence_sort_changed_iter]
+          :list_push_allocator,:node_push_allocator,:slist_push_allocator,:sequence_foreach_range,:sequence_sort_changed,:sequence_sort_changed_iter,
+          :unichar_fully_decompose, # the output is an array, but is annotated as a single character
+          :unichar_to_utf8, # writes into a buffer that the caller has to provide
+          :utf8_get_char_validated] # returns error codes that are not valid characters
 
 GI.all_functions!(exprs,ns,skiplist=skiplist,symbol_skiplist=symbols_handled, liboverride=:libglib)
 

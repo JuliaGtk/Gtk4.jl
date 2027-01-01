@@ -35,6 +35,23 @@ deps = GI.get_immediate_dependencies(ns)
 
 end
 
+@testset "Characters" begin
+
+ns=GI.GINamespace(:GLib,"2.0")
+ex = string(GI.create_method(ns[:unichar_toupper]))
+@test occursin("(UInt32,)", ex)
+@test occursin("Char(ret)", ex)
+
+end
+
+@testset "Caller-allocated arrays" begin
+
+ns=GI.GINamespace(:Gio,"2.0")
+read_method = only(filter(m -> GI.get_name(m) === :read, GI.get_methods(ns[:InputStream])))
+@test_throws GI.NotImplementedError GI.create_method(read_method)
+
+end
+
 @testset "Library names" begin
 
 @test GI.symbol_from_lib("libpango-1.0.so.0") === :libpango

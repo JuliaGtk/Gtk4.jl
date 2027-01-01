@@ -435,12 +435,6 @@ begin
         ret = ccall(("pango_glyph_item_free", libpango), Nothing, (Ptr{_PangoGlyphItem},), instance)
         nothing
     end
-    function get_logical_widths(instance::PangoGlyphItemLike, _text::Union{AbstractString, Symbol})
-        m_logical_widths = Ref{Ptr{Int32}}()
-        ret = ccall(("pango_glyph_item_get_logical_widths", libpango), Nothing, (Ptr{_PangoGlyphItem}, Cstring, Ptr{Ptr{Int32}}), instance, _text, m_logical_widths)
-        _logical_widths = m_logical_widths[]
-        _logical_widths
-    end
     function letter_space(instance::PangoGlyphItemLike, _text::Union{AbstractString, Symbol}, _log_attrs, _letter_spacing::Integer)
         _log_attrs_arr = convert(Vector{_PangoLogAttr}, _log_attrs)
         ret = ccall(("pango_glyph_item_letter_space", libpango), Nothing, (Ptr{_PangoGlyphItem}, Cstring, Ptr{_PangoLogAttr}, Int32), instance, _text, _log_attrs_arr, _letter_spacing)
@@ -513,12 +507,6 @@ begin
     function free(instance::PangoGlyphStringLike)
         ret = ccall(("pango_glyph_string_free", libpango), Nothing, (Ptr{_PangoGlyphString},), instance)
         nothing
-    end
-    function get_logical_widths(instance::PangoGlyphStringLike, _text::Union{AbstractString, Symbol}, _length::Integer, _embedding_level::Integer)
-        m_logical_widths = Ref{Ptr{Int32}}()
-        ret = ccall(("pango_glyph_string_get_logical_widths", libpango), Nothing, (Ptr{_PangoGlyphString}, Cstring, Int32, Int32, Ptr{Ptr{Int32}}), instance, _text, _length, _embedding_level, m_logical_widths)
-        _logical_widths = m_logical_widths[]
-        _logical_widths
     end
     function get_width(instance::PangoGlyphStringLike)
         ret = ccall(("pango_glyph_string_get_width", libpango), Int32, (Ptr{_PangoGlyphString},), instance)
@@ -929,8 +917,9 @@ begin
         nothing
     end
     function get_decimal_point(instance::PangoTabArray, _tab_index::Integer)
-        ret = ccall(("pango_tab_array_get_decimal_point", libpango), Nothing, (Ptr{PangoTabArray}, Int32), instance, _tab_index)
-        nothing
+        ret = ccall(("pango_tab_array_get_decimal_point", libpango), UInt32, (Ptr{PangoTabArray}, Int32), instance, _tab_index)
+        ret2 = Char(ret)
+        ret2
     end
     function get_positions_in_pixels(instance::PangoTabArray)
         ret = ccall(("pango_tab_array_get_positions_in_pixels", libpango), Cint, (Ptr{PangoTabArray},), instance)
@@ -954,8 +943,8 @@ begin
         ret = ccall(("pango_tab_array_resize", libpango), Nothing, (Ptr{PangoTabArray}, Int32), instance, _new_size)
         nothing
     end
-    function set_decimal_point(instance::PangoTabArray, _tab_index::Integer, _decimal_point)
-        ret = ccall(("pango_tab_array_set_decimal_point", libpango), Nothing, (Ptr{PangoTabArray}, Int32, Nothing), instance, _tab_index, _decimal_point)
+    function set_decimal_point(instance::PangoTabArray, _tab_index::Integer, _decimal_point::Union{AbstractChar, Integer})
+        ret = ccall(("pango_tab_array_set_decimal_point", libpango), Nothing, (Ptr{PangoTabArray}, Int32, UInt32), instance, _tab_index, _decimal_point)
         nothing
     end
     function set_positions_in_pixels(instance::PangoTabArray, _positions_in_pixels::Bool)
@@ -1165,8 +1154,8 @@ begin
         ret2 = convert(PangoFontMetricsLike, ret, true)
         ret2
     end
-    function has_char(instance::PangoFont, _wc)
-        ret = ccall(("pango_font_has_char", libpango), Cint, (Ptr{GObject}, Nothing), instance, _wc)
+    function has_char(instance::PangoFont, _wc::Union{AbstractChar, Integer})
+        ret = ccall(("pango_font_has_char", libpango), Cint, (Ptr{GObject}, UInt32), instance, _wc)
         ret2 = convert(Bool, ret)
         ret2
     end
@@ -1663,10 +1652,11 @@ begin
         ret = ccall(("pango_layout_set_markup", libpango), Nothing, (Ptr{GObject}, Cstring, Int32), instance, _markup, _length)
         nothing
     end
-    function set_markup_with_accel(instance::PangoLayout, _markup::Union{AbstractString, Symbol}, _length::Integer, _accel_marker)
-        m_accel_char = Ref{Nothing}()
-        ret = ccall(("pango_layout_set_markup_with_accel", libpango), Nothing, (Ptr{GObject}, Cstring, Int32, Nothing, Ptr{Nothing}), instance, _markup, _length, _accel_marker, m_accel_char)
+    function set_markup_with_accel(instance::PangoLayout, _markup::Union{AbstractString, Symbol}, _length::Integer, _accel_marker::Union{AbstractChar, Integer})
+        m_accel_char = Ref{UInt32}()
+        ret = ccall(("pango_layout_set_markup_with_accel", libpango), Nothing, (Ptr{GObject}, Cstring, Int32, UInt32, Ptr{UInt32}), instance, _markup, _length, _accel_marker, m_accel_char)
         _accel_char = m_accel_char[]
+        _accel_char = Char(_accel_char)
         _accel_char
     end
     function set_single_paragraph_mode(instance::PangoLayout, _setting::Bool)

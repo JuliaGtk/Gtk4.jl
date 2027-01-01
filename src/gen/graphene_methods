@@ -79,12 +79,6 @@ begin
         _size = m_size[]
         _size
     end
-    function get_vertices(instance::GrapheneBoxLike)
-        m_vertices = Ref{Ptr{_GrapheneVec3}}()
-        ret = ccall(("graphene_box_get_vertices", libgraphene), Nothing, (Ptr{_GrapheneBox}, Ptr{Ptr{_GrapheneVec3}}), instance, m_vertices)
-        _vertices = m_vertices[]
-        _vertices
-    end
     function get_width(instance::GrapheneBoxLike)
         ret = ccall(("graphene_box_get_width", libgraphene), Float32, (Ptr{_GrapheneBox},), instance)
         ret
@@ -259,12 +253,6 @@ begin
     function free(instance::GrapheneFrustumLike)
         ret = ccall(("graphene_frustum_free", libgraphene), Nothing, (Ptr{_GrapheneFrustum},), instance)
         nothing
-    end
-    function get_planes(instance::GrapheneFrustumLike)
-        m_planes = Ref{Ptr{_GraphenePlane}}()
-        ret = ccall(("graphene_frustum_get_planes", libgraphene), Nothing, (Ptr{_GrapheneFrustum}, Ptr{Ptr{_GraphenePlane}}), instance, m_planes)
-        _planes = m_planes[]
-        _planes
     end
     function init(instance::GrapheneFrustumLike, _p0::GraphenePlaneLike, _p1::GraphenePlaneLike, _p2::GraphenePlaneLike, _p3::GraphenePlaneLike, _p4::GraphenePlaneLike, _p5::GraphenePlaneLike)
         ret = ccall(("graphene_frustum_init", libgraphene), Ptr{_GrapheneFrustum}, (Ptr{_GrapheneFrustum}, Ptr{_GraphenePlane}, Ptr{_GraphenePlane}, Ptr{_GraphenePlane}, Ptr{_GraphenePlane}, Ptr{_GraphenePlane}, Ptr{_GraphenePlane}), instance, _p0, _p1, _p2, _p3, _p4, _p5)
@@ -563,12 +551,6 @@ begin
         _x_0 = m_x_0[]
         _y_0 = m_y_0[]
         (ret2, _xx, _yx, _xy, _yy, _x_0, _y_0)
-    end
-    function to_float(instance::GrapheneMatrixLike)
-        m_v = Ref{Ptr{Float32}}()
-        ret = ccall(("graphene_matrix_to_float", libgraphene), Nothing, (Ptr{_GrapheneMatrix}, Ptr{Ptr{Float32}}), instance, m_v)
-        _v = m_v[]
-        _v
     end
     function transform_bounds(instance::GrapheneMatrixLike, _r::GrapheneRectLike)
         m_res = Ref{_GrapheneRect}()
@@ -1208,12 +1190,6 @@ begin
         _p = m_p[]
         _p
     end
-    function get_vertices(instance::GrapheneRectLike)
-        m_vertices = Ref{Ptr{_GrapheneVec2}}()
-        ret = ccall(("graphene_rect_get_vertices", libgraphene), Nothing, (Ptr{_GrapheneRect}, Ptr{Ptr{_GrapheneVec2}}), instance, m_vertices)
-        _vertices = m_vertices[]
-        _vertices
-    end
     function get_width(instance::GrapheneRectLike)
         ret = ccall(("graphene_rect_get_width", libgraphene), Float32, (Ptr{_GrapheneRect},), instance)
         ret
@@ -1590,12 +1566,6 @@ begin
         _res = m_res[]
         _res
     end
-    function to_float(instance::GrapheneVec2Like)
-        m_dest = Ref{Ptr{Float32}}()
-        ret = ccall(("graphene_vec2_to_float", libgraphene), Nothing, (Ptr{_GrapheneVec2}, Ptr{Ptr{Float32}}), instance, m_dest)
-        _dest = m_dest[]
-        _dest
-    end
     function Vec4_alloc()
         ret = ccall(("graphene_vec4_alloc", libgraphene), Ptr{_GrapheneVec4}, ())
         ret2 = convert(GrapheneVec4Like, ret, true)
@@ -1736,11 +1706,5 @@ begin
         ret = ccall(("graphene_vec4_subtract", libgraphene), Nothing, (Ptr{_GrapheneVec4}, Ptr{_GrapheneVec4}, Ptr{_GrapheneVec4}), instance, _b, m_res)
         _res = m_res[]
         _res
-    end
-    function to_float(instance::GrapheneVec4Like)
-        m_dest = Ref{Ptr{Float32}}()
-        ret = ccall(("graphene_vec4_to_float", libgraphene), Nothing, (Ptr{_GrapheneVec4}, Ptr{Ptr{Float32}}), instance, m_dest)
-        _dest = m_dest[]
-        _dest
     end
 end

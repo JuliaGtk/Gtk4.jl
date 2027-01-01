@@ -570,6 +570,8 @@ function get_base_type(info::GITypeInfo)
         GHashTable
     elseif tag == TAG_FILENAME
         String #FIXME: on funky platforms this may not be utf8/ascii
+    elseif tag == TAG_UNICHAR
+        Char
     else
         #print("base type not implemented: ",tag)
         #throw(NotImplementedError())

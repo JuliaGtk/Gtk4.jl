@@ -25,5 +25,9 @@ struct_method_skiplist=[:filter,:get_tabs]
 object_method_skiplist=[:get_features]
 
 GI.export_methods!(ns,path,"pango"; object_method_skiplist = object_method_skiplist, struct_skiplist = struct_skiplist, struct_method_skiplist = struct_method_skiplist)
-GI.export_functions!(ns,path,"pango")
+
+# shape* fill in a glyph string that the caller has to create, and BidiType is not generated
+skiplist=[:shape,:shape_full,:shape_item,:shape_with_flags,:bidi_type_for_unichar]
+
+GI.export_functions!(ns,path,"pango"; skiplist = skiplist)
 

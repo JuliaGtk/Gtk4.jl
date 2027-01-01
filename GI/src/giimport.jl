@@ -475,6 +475,18 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{Type{
     expr = :( string_or_nothing($name, $owns))
 end
 
+# gunichar
+function extract_type(info::GITypeInfo, basetype::Type{Char})
+    if is_pointer(info)
+        TypeDesc{Type{UInt32}}(UInt32,:Any,:UInt32,:(Ptr{UInt32}))
+    else
+        TypeDesc{Type{Char}}(Char,:(Union{AbstractChar,Integer}),:Char,:UInt32)
+    end
+end
+function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{Type{Char}})
+    :( Char($name) )
+end
+
 function typename(info::GIStructInfo)
     g_type = get_g_type(info)
     if Symbol(GLib.g_type_name(g_type))===:void  # this isn't a GType
@@ -632,7 +644,6 @@ function convert_to_c(name::Symbol, info::GIArgInfo, ti::TypeDesc{T}) where {T<:
     if typeof(info)==GIFunctionInfo
         return (name, nothing)
     end
-    is_caller_allocates(info) && throw(NotImplementedException("Array output with 'caller_allocates'"))
     typeinfo=get_type_info(info)
     elm = get_param_type(typeinfo,0)
     elmtype = extract_type(elm)
@@ -1078,12 +1089,22 @@ function constructor_name(info, mname)
     object !== nothing ? Symbol("$(get_name(object))_$mname") : mname
 end
 
+# The caller has to provide the memory for these arrays, and there is no general way to find the
+# size needed.
+function has_caller_allocated_array(info::GIFunctionInfo)
+    any(get_args(info)) do arg
+        get_direction(arg) != GIDirection.IN && is_caller_allocates(arg) &&
+            get_base_type(get_type_info(arg)) == GICArray
+    end
+end
+
 function create_interface_method(info::GIFunctionInfo, obj::GIObjectInfo, liboverride = nothing)
     name = get_name(info)
     flags = get_flags(info)
     if flags & GIFunction.IS_METHOD == 0
         return nothing
     end
+    has_caller_allocated_array(info) && return nothing
     ms = get_methods(obj)
     if findfirst(m->get_name(m)==name, ms) !== nothing  # there is a conflicting object method
         return nothing
@@ -1113,6 +1134,7 @@ end
 # (or maybe just jit-compile-time macros)
 # this could be simplified significantly
 function create_method(info::GIFunctionInfo, liboverride = nothing)
+    has_caller_allocated_array(info) && throw(NotImplementedError("Array output with 'caller_allocates'"))
     name = get_name(info)
     flags = get_flags(info)
     args = get_args(info)

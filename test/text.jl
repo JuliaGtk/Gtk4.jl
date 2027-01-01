@@ -2,6 +2,15 @@ using Test, Gtk4
 
 @testset "text" begin
 
+@testset "characters" begin
+    b = GtkTextBuffer()
+    b.text = "abλd"
+    it = Gtk4.GtkTextIter(b, 1)
+    @test Gtk4.G_.get_char(it) === 'a'
+    @test Gtk4.G_.forward_find_char(it, c -> c == 'λ', nothing)
+    @test Gtk4.G_.get_char(it) === 'λ'
+end
+
 @testset "GtkTextIter" begin
 import Gtk4: GtkTextIter
 

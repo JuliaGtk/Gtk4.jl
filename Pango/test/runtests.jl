@@ -158,6 +158,26 @@ end
     @test isempty(items)
 end
 
+@testset "characters" begin
+    ret, attrs, text, accel = Pango.G_.parse_markup("_Open <b>file</b>", -1, '_')
+    @test ret
+    @test text == "Open file"
+    @test accel === 'O'
+    @test length(Pango.G_.get_attributes(attrs)) == 2
+
+    l = PangoLayout(PangoContext(Pango.default_font_map()))
+    @test Pango.G_.set_markup_with_accel(l, "E_xit", -1, '_') === 'x'
+    @test Pango.text(l) == "Exit"
+
+    @test Pango.G_.is_zero_width('\u200b')
+    @test !Pango.G_.is_zero_width('a')
+    @test Pango.G_.unichar_direction('א') == Pango.Direction_RTL
+
+    tabs = Pango.G_.TabArray_new(1, true)
+    Pango.G_.set_decimal_point(tabs, 0, ',')
+    @test Pango.G_.get_decimal_point(tabs, 0) === ','
+end
+
 @testset "bitfield structs" begin
     # sizes of the C structs
     @test sizeof(Pango._PangoGlyphVisAttr) == 4

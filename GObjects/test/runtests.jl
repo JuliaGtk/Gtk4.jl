@@ -11,6 +11,7 @@ include("datetime.jl")
 #include("gstring.jl")
 include("mainloop.jl")
 include("list.jl")
+include("characters.jl")
 
 include("gvalue.jl")
 

@@ -83,6 +83,12 @@ signal_emit(e, :activate, Nothing)
 destroy(w)
 end
 
+@testset "Invisible character" begin
+    e = GtkEntry()
+    Gtk4.invisible_char(e, '*')
+    @test Gtk4.invisible_char(e) === '*'
+end
+
 @testset "DropDown" begin
 
 choices = ["one", "two", "three", "four"]
