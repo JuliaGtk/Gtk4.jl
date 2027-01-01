@@ -19,6 +19,8 @@ include("gfile.jl")
 include("gsettings.jl")
 include("gmenu.jl")
 include("action-group.jl")
+include("gicon.jl")
+include("emission_hook.jl")
 end
 
 GC.gc()

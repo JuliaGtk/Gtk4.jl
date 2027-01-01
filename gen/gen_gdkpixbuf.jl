@@ -24,8 +24,8 @@ callback_skiplist=[:PixbufDestroyNotify,:PixbufSaveFunc]
 
 struct_skiplist = GI.export_struct_exprs!(ns,path, "gdkpixbuf", struct_skiplist, []; doc_xml = d, object_constructor_skiplist = obj_constructor_skiplist, interface_skiplist = [:XdpProxyResolverIface], first_list = first_list, callback_skiplist = callback_skiplist, doc_prefix = "gdk-pixbuf")
 
-# read_pixels returns a pointer without a length, and the callback of save_to_callbackv takes an array,
-# which the generator doesn't support
+# read_pixels returns a pointer without a length, and save_to_bufferv and save_to_streamv cover
+# the uses of save_to_callbackv
 object_method_skiplist=[:get_iter,:advance,:get_file_info_finish,:new_from_stream_async,:new_from_data,
                         :read_pixels,:save_to_callbackv]
 

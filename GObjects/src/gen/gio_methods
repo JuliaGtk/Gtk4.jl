@@ -560,17 +560,11 @@ begin
     function add_action(instance::GApplication, _action::GAction)
         add_action(GActionMap(instance), _action)
     end
-    function add_action_entries(instance::GApplication, _entries, _user_data::Maybe(Nothing))
-        add_action_entries(GActionMap(instance), _entries, _user_data)
-    end
     function lookup_action(instance::GApplication, _action_name::Union{AbstractString, Symbol})
         lookup_action(GActionMap(instance), _action_name)
     end
     function remove_action(instance::GApplication, _action_name::Union{AbstractString, Symbol})
         remove_action(GActionMap(instance), _action_name)
-    end
-    function remove_action_entries(instance::GApplication, _entries)
-        remove_action_entries(GActionMap(instance), _entries)
     end
     function create_file_for_arg(instance::GApplicationCommandLine, _arg::Union{AbstractString, Symbol})
         ret = ccall(("g_application_command_line_create_file_for_arg", libgio), Ptr{GObject}, (Ptr{GObject}, Cstring), instance, _arg)
@@ -926,21 +920,6 @@ begin
                 convert(leaftype, ret, false)
             end
         ret2
-    end
-    function can_poll(instance::GConverterOutputStream)
-        can_poll(GPollableOutputStream(instance))
-    end
-    function create_source(instance::GConverterOutputStream, _cancellable::Maybe(GCancellable))
-        create_source(GPollableOutputStream(instance), _cancellable)
-    end
-    function is_writable(instance::GConverterOutputStream)
-        is_writable(GPollableOutputStream(instance))
-    end
-    function write_nonblocking(instance::GConverterOutputStream, _buffer, _cancellable::Maybe(GCancellable))
-        write_nonblocking(GPollableOutputStream(instance), _buffer, _cancellable)
-    end
-    function writev_nonblocking(instance::GConverterOutputStream, _vectors, _cancellable::Maybe(GCancellable))
-        writev_nonblocking(GPollableOutputStream(instance), _vectors, _cancellable)
     end
     function Credentials_new()
         ret = ccall(("g_credentials_new", libgio), Ptr{GObject}, ())
@@ -1326,18 +1305,6 @@ begin
     end
     function init_finish(instance::GDBusObjectManagerClient, _res::GAsyncResult)
         init_finish(GAsyncInitable(instance), _res)
-    end
-    function get_interface(instance::GDBusObjectManagerClient, _object_path::Union{AbstractString, Symbol}, _interface_name::Union{AbstractString, Symbol})
-        get_interface(GDBusObjectManager(instance), _object_path, _interface_name)
-    end
-    function get_object(instance::GDBusObjectManagerClient, _object_path::Union{AbstractString, Symbol})
-        get_object(GDBusObjectManager(instance), _object_path)
-    end
-    function get_object_path(instance::GDBusObjectManagerClient)
-        get_object_path(GDBusObjectManager(instance))
-    end
-    function get_objects(instance::GDBusObjectManagerClient)
-        get_objects(GDBusObjectManager(instance))
     end
     function init(instance::GDBusObjectManagerClient, _cancellable::Maybe(GCancellable))
         init(GInitable(instance), _cancellable)
@@ -2650,15 +2617,6 @@ begin
         ret = ccall(("g_inet_socket_address_get_scope_id", libgio), UInt32, (Ptr{GObject},), instance)
         ret
     end
-    function enumerate(instance::GInetSocketAddress)
-        enumerate(GSocketConnectable(instance))
-    end
-    function proxy_enumerate(instance::GInetSocketAddress)
-        proxy_enumerate(GSocketConnectable(instance))
-    end
-    function to_string(instance::GInetSocketAddress)
-        to_string(GSocketConnectable(instance))
-    end
     function clear_pending(instance::GInputStream)
         ret = ccall(("g_input_stream_clear_pending", libgio), Nothing, (Ptr{GObject},), instance)
         nothing
@@ -2910,21 +2868,6 @@ begin
         ret = ccall(("g_memory_output_stream_steal_data", libgio), Ptr{Nothing}, (Ptr{GObject},), instance)
         ret2 = convert(Nothing, ret)
         ret2
-    end
-    function can_poll(instance::GMemoryOutputStream)
-        can_poll(GPollableOutputStream(instance))
-    end
-    function create_source(instance::GMemoryOutputStream, _cancellable::Maybe(GCancellable))
-        create_source(GPollableOutputStream(instance), _cancellable)
-    end
-    function is_writable(instance::GMemoryOutputStream)
-        is_writable(GPollableOutputStream(instance))
-    end
-    function write_nonblocking(instance::GMemoryOutputStream, _buffer, _cancellable::Maybe(GCancellable))
-        write_nonblocking(GPollableOutputStream(instance), _buffer, _cancellable)
-    end
-    function writev_nonblocking(instance::GMemoryOutputStream, _vectors, _cancellable::Maybe(GCancellable))
-        writev_nonblocking(GPollableOutputStream(instance), _vectors, _cancellable)
     end
     function can_seek(instance::GMemoryOutputStream)
         can_seek(GSeekable(instance))
@@ -3275,15 +3218,6 @@ begin
         ret2 = GNativeSocketAddressLeaf(ret, true)
         ret2
     end
-    function enumerate(instance::GNativeSocketAddress)
-        enumerate(GSocketConnectable(instance))
-    end
-    function proxy_enumerate(instance::GNativeSocketAddress)
-        proxy_enumerate(GSocketConnectable(instance))
-    end
-    function to_string(instance::GNativeSocketAddress)
-        to_string(GSocketConnectable(instance))
-    end
     function NetworkAddress_new(_hostname::Union{AbstractString, Symbol}, _port::Integer)
         ret = ccall(("g_network_address_new", libgio), Ptr{GObject}, (Cstring, UInt16), _hostname, _port)
         ret2 = GNetworkAddressLeaf(ret, true)
@@ -3322,15 +3256,6 @@ begin
         ret2 = string_or_nothing(ret, false)
         ret2
     end
-    function enumerate(instance::GNetworkAddress)
-        enumerate(GSocketConnectable(instance))
-    end
-    function proxy_enumerate(instance::GNetworkAddress)
-        proxy_enumerate(GSocketConnectable(instance))
-    end
-    function to_string(instance::GNetworkAddress)
-        to_string(GSocketConnectable(instance))
-    end
     function NetworkService_new(_service::Union{AbstractString, Symbol}, _protocol::Union{AbstractString, Symbol}, _domain::Union{AbstractString, Symbol})
         ret = ccall(("g_network_service_new", libgio), Ptr{GObject}, (Cstring, Cstring, Cstring), _service, _protocol, _domain)
         ret2 = GNetworkServiceLeaf(ret, true)
@@ -3359,15 +3284,6 @@ begin
     function set_scheme(instance::GNetworkService, _scheme::Union{AbstractString, Symbol})
         ret = ccall(("g_network_service_set_scheme", libgio), Nothing, (Ptr{GObject}, Cstring), instance, _scheme)
         nothing
-    end
-    function enumerate(instance::GNetworkService)
-        enumerate(GSocketConnectable(instance))
-    end
-    function proxy_enumerate(instance::GNetworkService)
-        proxy_enumerate(GSocketConnectable(instance))
-    end
-    function to_string(instance::GNetworkService)
-        to_string(GSocketConnectable(instance))
     end
     function Notification_new(_title::Union{AbstractString, Symbol})
         ret = ccall(("g_notification_new", libgio), Ptr{GObject}, (Cstring,), _title)
@@ -3796,15 +3712,6 @@ begin
         ret = ccall(("g_proxy_address_get_username", libgio), Cstring, (Ptr{GObject},), instance)
         ret2 = string_or_nothing(ret, false)
         ret2
-    end
-    function enumerate(instance::GProxyAddress)
-        enumerate(GSocketConnectable(instance))
-    end
-    function proxy_enumerate(instance::GProxyAddress)
-        proxy_enumerate(GSocketConnectable(instance))
-    end
-    function to_string(instance::GProxyAddress)
-        to_string(GSocketConnectable(instance))
     end
     function get_timeout(instance::GResolver)
         ret = ccall(("g_resolver_get_timeout", libgio), UInt32, (Ptr{GObject},), instance)
@@ -4294,17 +4201,11 @@ begin
     function add_action(instance::GSimpleActionGroup, _action::GAction)
         add_action(GActionMap(instance), _action)
     end
-    function add_action_entries(instance::GSimpleActionGroup, _entries, _user_data::Maybe(Nothing))
-        add_action_entries(GActionMap(instance), _entries, _user_data)
-    end
     function lookup_action(instance::GSimpleActionGroup, _action_name::Union{AbstractString, Symbol})
         lookup_action(GActionMap(instance), _action_name)
     end
     function remove_action(instance::GSimpleActionGroup, _action_name::Union{AbstractString, Symbol})
         remove_action(GActionMap(instance), _action_name)
-    end
-    function remove_action_entries(instance::GSimpleActionGroup, _entries)
-        remove_action_entries(GActionMap(instance), _entries)
     end
     function get_source_object(instance::GSimpleAsyncResult)
         get_source_object(GAsyncResult(instance))
@@ -4694,15 +4595,6 @@ begin
         check_err(err)
         ret2 = convert(Bool, ret)
         ret2
-    end
-    function enumerate(instance::GSocketAddress)
-        enumerate(GSocketConnectable(instance))
-    end
-    function proxy_enumerate(instance::GSocketAddress)
-        proxy_enumerate(GSocketConnectable(instance))
-    end
-    function to_string(instance::GSocketAddress)
-        to_string(GSocketConnectable(instance))
     end
     function next(instance::GSocketAddressEnumerator, _cancellable::Maybe(GCancellable))
         _cancellable_maybe = nothing_to_null(_cancellable)
@@ -8329,6 +8221,41 @@ begin
         ret = ccall(("g_file_unmount_mountable_with_operation_finish", libgio), Cint, (Ptr{GObject}, Ptr{GObject}, Ptr{Ptr{GError}}), instance, _result, err)
         check_err(err)
         ret2 = convert(Bool, ret)
+        ret2
+    end
+    function deserialize(_value::GVariant)
+        ret = ccall(("g_icon_deserialize", libgio), Ptr{GObject}, (Ptr{GVariant},), _value)
+        ret2 = GLib.find_leaf_type_if_not_null(ret, true)
+        ret2
+    end
+    function new_for_string(_str::Union{AbstractString, Symbol})
+        err = err_buf()
+        ret = ccall(("g_icon_new_for_string", libgio), Ptr{GObject}, (Cstring, Ptr{Ptr{GError}}), _str, err)
+        check_err(err)
+        ret2 = begin
+                leaftype = GLib.find_leaf_type(ret)
+                convert(leaftype, ret, true)
+            end
+        ret2
+    end
+    function equal(instance::GIcon, _icon2::Maybe(GIcon))
+        _icon2_maybe = nothing_to_null(_icon2)
+        ret = ccall(("g_icon_equal", libgio), Cint, (Ptr{GObject}, Ptr{GObject}), instance, _icon2_maybe)
+        ret2 = convert(Bool, ret)
+        ret2
+    end
+    function hash(instance::GIcon)
+        ret = ccall(("g_icon_hash", libgio), UInt32, (Ptr{GObject},), instance)
+        ret
+    end
+    function serialize(instance::GIcon)
+        ret = ccall(("g_icon_serialize", libgio), Ptr{GVariant}, (Ptr{GObject},), instance)
+        ret2 = convert(GVariant, ret)
+        ret2
+    end
+    function to_string(instance::GIcon)
+        ret = ccall(("g_icon_to_string", libgio), Cstring, (Ptr{GObject},), instance)
+        ret2 = string_or_nothing(ret, true)
         ret2
     end
     function init(instance::GInitable, _cancellable::Maybe(GCancellable))

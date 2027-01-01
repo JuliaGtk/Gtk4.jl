@@ -57,7 +57,7 @@ interface_method_skiplist=[:add_action_entries,:get_info,:receive_messages,:send
 :writev_nonblocking,:dup_default,:remove_action_entries,:new_build_filenamev,:copy_async,:move_async]
 # skips are to avoid method name collisions
 
-interface_skiplist=[:App,:DBusObjectManager,:Drive,:Icon,:Mount,:NetworkMonitor,:PollableOutputStream,:ProxyResolver,:SocketConnectable,:TlsBackend,:TlsClientConnection,:Volume,:DtlsServerConnection]
+interface_skiplist=[:App,:DBusObjectManager,:Drive,:Mount,:NetworkMonitor,:PollableOutputStream,:ProxyResolver,:SocketConnectable,:TlsBackend,:TlsClientConnection,:Volume,:DtlsServerConnection]
 
 GI.export_methods!(ns,path,"gio"; interface_method_skiplist = interface_method_skiplist, interface_skiplist = interface_skiplist, object_method_skiplist = object_method_skiplist, object_skiplist = object_skiplist, struct_skiplist = struct_skiplist)
 

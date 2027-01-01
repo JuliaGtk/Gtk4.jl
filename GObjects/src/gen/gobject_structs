@@ -280,7 +280,7 @@ begin
     function GClosureMarshal(closure, return_value, n_param_values, param_values, invocation_hint, marshal_data)
         closure = convert(GClosureLike, closure, false)
         return_value = convert_if_not_null(GValueLike, return_value, false)
-        param_values = collect(unsafe_wrap(Vector{_GValue}, param_values, m_n_param_values[]))
+        param_values = collect(unsafe_wrap(Vector{_GValue}, param_values, n_param_values))
         invocation_hint = convert(Maybe(Nothing), invocation_hint)
         f = marshal_data
         ret = f(closure, return_value, n_param_values, param_values, invocation_hint)
@@ -308,7 +308,7 @@ begin
     end
     function GSignalEmissionHook(ihint, n_param_values, param_values, data)
         ihint = convert(GSignalInvocationHintLike, ihint)
-        param_values = collect(unsafe_wrap(Vector{_GValue}, param_values, m_n_param_values[]))
+        param_values = collect(unsafe_wrap(Vector{_GValue}, param_values, n_param_values))
         f = data
         ret = f(ihint, n_param_values, param_values)
         convert(Cint, ret)

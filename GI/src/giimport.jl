@@ -583,16 +583,16 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{T}) w
     elmtype = extract_type(elm)
     elmctype=elmtype.ctype
     arrlen=get_array_length_index(argtypeinfo) # position of array length argument
-    lensymb=nothing
+    len=nothing
     if arrlen !== nothing
         if typeof(arginfo)==GIFunctionInfo
-            args=get_args(arginfo)
+            func=arginfo
         else
             func=get_container(arginfo)
-            args=get_args(func)
         end
-        lenname=get_name(args[arrlen+1])
-        lensymb=Symbol(:m_,lenname)
+        lenname=get_name(get_args(func)[arrlen+1])
+        # C passes the length to a callback, while a method gets it from an output argument
+        len = func isa GICallbackInfo ? lenname : :($(Symbol(:m_,lenname))[])
     end
 
     owns = typeof(arginfo)==GIFunctionInfo ? get_caller_owns(arginfo) : get_ownership_transfer(arginfo)
@@ -605,24 +605,24 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{T}) w
                 #:(_len=length_zt($name);arrtemp=copy(unsafe_wrap(Vector{$elmctype}, $name,i-1));GLib.g_free($name);arrtemp)
             end
         else
-            if lensymb !== nothing
+            if len !== nothing
                 if elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)
-                    return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[]));GLib.g_free($name);arrtemp)
+                    return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $len));GLib.g_free($name);arrtemp)
                 else
-                    return :(arrtemp=copy(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[]));GLib.g_free($name);arrtemp)
+                    return :(arrtemp=copy(unsafe_wrap(Vector{$elmctype}, $name, $len));GLib.g_free($name);arrtemp)
                 end
             else
                 throw(NotImplementedError("No way to find the length of the output array"))
             end
         end
     elseif owns == GITransfer.CONTAINER # we need to free the array but not the contents
-        if lensymb !== nothing
+        if len !== nothing
             if elmtype.gitype == GObject
-                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[]));GLib.g_free($name);arrtemp=convert.($(elmtype.jtype), arrtemp, false))
+                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$len));GLib.g_free($name);arrtemp=convert.($(elmtype.jtype), arrtemp, false))
             elseif elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)
-                return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[]),false);GLib.g_free($name);arrtemp)
+                return :(arrtemp=bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $len),false);GLib.g_free($name);arrtemp)
             else
-                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[]));GLib.g_free($name);arrtemp)
+                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$len));GLib.g_free($name);arrtemp)
             end
         elseif is_zero_terminated(argtypeinfo)
             throw(NotImplementedError("Zero terminated array, transfer container"))
@@ -630,13 +630,13 @@ function convert_from_c(name::Symbol, arginfo::ArgInfo, typeinfo::TypeDesc{T}) w
             throw(NotImplementedError("Transfer container, no length argument"))
         end
     elseif owns == GITransfer.NOTHING # we don't need to free anything (but should we make a copy?)
-        if lensymb !== nothing
+        if len !== nothing
             if elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)
-                return :(bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $lensymb[])))
+                return :(bytestring.(unsafe_wrap(Vector{$elmctype}, $name, $len)))
             elseif elmtype.gitype == GObject
-                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[]));arrtemp=convert.($(elmtype.jtype), arrtemp, false))
+                return :(arrtemp=collect(unsafe_wrap(Vector{$elmctype}, $name,$len));arrtemp=convert.($(elmtype.jtype), arrtemp, false))
             else
-                return :(collect(unsafe_wrap(Vector{$elmctype}, $name,$lensymb[])))
+                return :(collect(unsafe_wrap(Vector{$elmctype}, $name,$len)))
             end
         elseif is_zero_terminated(argtypeinfo)
             if elmctype == :(Ptr{UInt8}) || elmctype == :(Cstring)

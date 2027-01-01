@@ -341,7 +341,8 @@ function all_objects!(exprs,exports,ns;print_summary=true,handled=Symbol[],skipl
     loaded
 end
 
-function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[], liboverride=nothing, exclude_deprecated=true, interface_helpers=true)
+# An interface helper calls the method generated for the interface, so there can't be one if that method is skipped.
+function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[], liboverride=nothing, exclude_deprecated=true, interface_helpers=true, interface_skiplist=Symbol[], interface_method_skiplist=Symbol[])
     not_implemented=0
     skipped=0
     created=0
@@ -369,8 +370,12 @@ function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[]
         end
         if interface_helpers
             for i in get_interfaces(o)
+                # the skiplists are for interfaces in the namespace being exported
+                same_namespace = get_namespace(i) == get_namespace(o)
+                same_namespace && in(get_name(i), interface_skiplist) && continue
                 printstyled("$(get_name(i))\n"; color=:blue)
                 for m in get_methods(i)
+                    same_namespace && in(get_name(m), interface_method_skiplist) && continue
                     printstyled("$(get_name(m))\n"; color=:green)
                     fun = create_interface_method(m, o, liboverride)
                     fun !== nothing && push!(exprs, fun)
@@ -439,7 +444,7 @@ function export_methods!(ns,path,prefix;struct_method_skiplist = Symbol[], objec
     toplevel, exprs, exports = GI.output_exprs()
 
     all_struct_methods!(exprs,ns, struct_skiplist = struct_skiplist, skiplist = struct_method_skiplist, exclude_deprecated = exclude_deprecated)
-    all_object_methods!(exprs,ns; skiplist = object_method_skiplist, object_skiplist = object_skiplist, exclude_deprecated = exclude_deprecated, interface_helpers)
+    all_object_methods!(exprs,ns; skiplist = object_method_skiplist, object_skiplist = object_skiplist, exclude_deprecated = exclude_deprecated, interface_helpers, interface_skiplist, interface_method_skiplist)
     all_interface_methods!(exprs,ns; skiplist = interface_method_skiplist, interface_skiplist = interface_skiplist, exclude_deprecated = exclude_deprecated)
 
     write_to_file(path,"$(prefix)_methods",toplevel)

@@ -62,6 +62,37 @@ read_method = only(filter(m -> GI.get_name(m) === :read, GI.get_methods(ns[:Inpu
 
 end
 
+@testset "Array arguments of callbacks" begin
+
+ns=GI.GINamespace(:GObject,"2.0")
+ex = string(GI.decl(ns[:SignalEmissionHook]))
+@test occursin(r"unsafe_wrap\(Vector\{_GValue\}, param_values, n_param_values\)", ex)
+
+# a method gets the length from an output argument
+ns=GI.GINamespace(:Gio,"2.0")
+load_contents = only(filter(m -> GI.get_name(m) === :load_contents, GI.get_methods(ns[:File])))
+@test occursin("m_length[]", string(GI.create_method(load_contents, :libgio)))
+
+end
+
+@testset "Interface helpers" begin
+
+ns=GI.GINamespace(:Gio,"2.0")
+function helpers(; kwargs...)
+    exprs = Expr[]
+    redirect_stdout(devnull) do
+        GI.all_object_methods!(exprs, ns; liboverride = :libgio, kwargs...)
+    end
+    filter(s -> occursin(r"\(GIcon\(instance\)", s), string.(exprs))
+end
+@test any(contains("hash(GIcon(instance))"), helpers())
+@test isempty(helpers(interface_skiplist = [:Icon]))
+h = helpers(interface_method_skiplist = [:hash])
+@test !isempty(h)
+@test !any(contains("hash(GIcon(instance))"), h)
+
+end
+
 @testset "Library names" begin
 
 @test GI.symbol_from_lib("libpango-1.0.so.0") === :libpango
