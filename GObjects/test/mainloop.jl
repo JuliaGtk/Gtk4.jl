@@ -147,6 +147,14 @@ end
     app = GApplication("julia.gobjects.flags", NON_UNIQUE | HANDLES_OPEN)
     @test flags(app) == NON_UNIQUE | HANDLES_OPEN
     @test GObjects.G_.get_application_id(app) == "julia.gobjects.flags"
+
+    path = "/julia/gobjects"
+    for app in (GApplication(; resource_base_path = path),
+                GApplication("julia.gobjects.kwargs"; resource_base_path = path),
+                GApplication("julia.gobjects.kwargs", HANDLES_OPEN; resource_base_path = path))
+        @test app.resource_base_path == path
+    end
+    @test_throws MethodError GApplication(1)
 end
 
 @testset "main loop run by an application" begin

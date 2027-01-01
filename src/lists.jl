@@ -1,11 +1,10 @@
 ## GtkComboBox
 
-GtkComboBoxText(with_entry::Bool) =
-    if with_entry
-        G_.ComboBoxText_new_with_entry()
-    else
-        G_.ComboBoxText_new()
-    end
+function GtkComboBoxText(with_entry::Bool; kwargs...)
+    cb = with_entry ? G_.ComboBoxText_new_with_entry() : G_.ComboBoxText_new()
+    GObjects.setproperties!(cb; kwargs...)
+    cb
+end
 push!(cb::GtkComboBoxText, text::AbstractString) = (G_.append_text(cb, text); cb)
 pushfirst!(cb::GtkComboBoxText, text::AbstractString) = (G_.prepend_text(cb, text); cb)
 insert!(cb::GtkComboBoxText, i::Integer, text::AbstractString) = (G_.insert_text(cb, i - 1, text); cb)

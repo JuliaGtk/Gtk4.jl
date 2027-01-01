@@ -233,13 +233,15 @@ See also [`set_uv_loop_integration`](@ref).
 is_uv_loop_integration_enabled() = uv_int_enabled[]
 
 """
-    GApplication(id = nothing, flags = GObjects.ApplicationFlags_FLAGS_NONE)
+    GApplication(id = nothing, flags = GObjects.ApplicationFlags_FLAGS_NONE; kwargs...)
 
-Create a `GApplication` with DBus id `id` and flags.
+Create a `GApplication` with DBus id `id` and flags. Keyword arguments set GObject properties.
 
 Related GLib function: [`g_application_new`()]($(gtkdoc_method_url("gio","Application","new")))
 """
-GApplication(id = nothing, flags = ApplicationFlags_FLAGS_NONE) = G_.Application_new(id, flags)
+function GApplication(id::Union{Nothing,AbstractString,Symbol} = nothing; kwargs...)
+    GApplication(id, ApplicationFlags_FLAGS_NONE; kwargs...)
+end
 
 """
     run(app::GApplication)

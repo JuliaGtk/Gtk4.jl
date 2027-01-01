@@ -1,13 +1,14 @@
 @doc """
-    GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true)
+    GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true; kwargs...)
 
 Create an empty `GtkWindow` with a title. A default width and height can be provided with
 `w` and `h`.  If `resizable` is false, the window will have a fixed size `w` and `h`. If
-`show_window` is false, the window will be initially invisible.
+`show_window` is false, the window will be initially invisible. Keyword arguments set
+GObject properties.
 
 GTK docs: [`GtkWindow`]($(gtkdoc_struc_url("gtk4","Window")))
 """
-function GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true)
+function GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real = -1, resizable::Bool = true, show_window::Bool = true; kwargs...)
     win = G_.Window_new()
     if title !== nothing
         G_.set_title(win, title)
@@ -18,15 +19,16 @@ function GtkWindow(title::Union{Nothing, AbstractString}, w::Real = -1, h::Real 
         G_.set_resizable(win, false)
         G_.set_size_request(win, w, h)
     end
-    show_window && show(win)
+    GObjects.setproperties!(win; kwargs...)
+    show_window && get(kwargs, :visible, true) && show(win)
     win
 end
 
-function GtkWindow(@nospecialize(widget::GtkWidget), args...)
-    w=GtkWindow(args...)
+function GtkWindow(@nospecialize(widget::GtkWidget), args...; kwargs...)
+    w=GtkWindow(args...; kwargs...)
     G_.set_child(w,widget)
     if isempty(args) # to avoid breaking too much code downstream, show by default
-        show(w)
+        get(kwargs, :visible, true) && show(w)
     end
     w
 end
