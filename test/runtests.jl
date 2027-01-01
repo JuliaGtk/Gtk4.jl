@@ -11,6 +11,10 @@ end
 include("gdktexture.jl")
 end
 
+@testset "GLib interfaces" begin
+include("glib_interfaces.jl")
+end
+
 @testset "Graphene" begin
 include("graphene.jl")
 end

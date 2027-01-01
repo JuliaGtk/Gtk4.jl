@@ -91,6 +91,9 @@ h = helpers(interface_method_skiplist = [:hash])
 @test !isempty(h)
 @test !any(contains("hash(GIcon(instance))"), h)
 @test !any(contains("GLib.G_"), h)
+h = helpers(interface_helper_skiplist = [:hash])
+@test !isempty(h)
+@test !any(contains("hash(GIcon(instance))"), h)
 
 # the methods of an interface from GLib are in a different module
 ns=GI.GINamespace(:Pango,"1.0")

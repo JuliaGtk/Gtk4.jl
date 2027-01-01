@@ -28,7 +28,10 @@ skiplist=[:create_closure,:activate_cell,:event,:start_editing,:filter_keypress,
 
 object_skiplist=vcat(object_skiplist,[:CellArea,:CellRenderer,:MnemonicAction,:NeverTrigger,:NothingAction,:PrintJob,:PrintSettings,:RecentManager])
 
-GI.export_methods!(ns,path,"gtk4"; exclude_deprecated = false, object_method_skiplist = skiplist, object_skiplist = object_skiplist, interface_method_skiplist = [:start_editing, :install_properties], interface_skiplist = [:PrintOperationPreview], struct_skiplist = vcat(struct_skiplist,[:BitsetIter,:BuildableParseContext,:CssSection]))
+# methods of GActionMap that are skipped in gen_gio.jl
+interface_helper_skiplist=[:add_action_entries,:remove_action_entries]
+
+GI.export_methods!(ns,path,"gtk4"; exclude_deprecated = false, interface_helper_skiplist = interface_helper_skiplist, object_method_skiplist = skiplist, object_skiplist = object_skiplist, interface_method_skiplist = [:start_editing, :install_properties], interface_skiplist = [:PrintOperationPreview], struct_skiplist = vcat(struct_skiplist,[:BitsetIter,:BuildableParseContext,:CssSection]))
 
 skiplist=[:editable_install_properties,:ordering_from_cmpfunc,:value_set_expression,:value_take_expression]
 

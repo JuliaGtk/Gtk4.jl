@@ -341,8 +341,19 @@ function all_objects!(exprs,exports,ns;print_summary=true,handled=Symbol[],skipl
     loaded
 end
 
-# An interface helper calls the method generated for the interface, so there can't be one if that method is skipped.
-function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[], liboverride=nothing, exclude_deprecated=true, interface_helpers=true, interface_skiplist=Symbol[], interface_method_skiplist=Symbol[])
+function is_implemented(m::GIFunctionInfo, liboverride)
+    try
+        create_method(m, liboverride)
+        true
+    catch e
+        isa(e, NotImplementedError) || rethrow()
+        false
+    end
+end
+
+# An interface helper calls the method generated for the interface, so there can't be one if that method is skipped
+# or not implemented. For interfaces in other namespaces, `interface_helper_skiplist` lists the missing methods.
+function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[], liboverride=nothing, exclude_deprecated=true, interface_helpers=true, interface_skiplist=Symbol[], interface_method_skiplist=Symbol[], interface_helper_skiplist=Symbol[])
     not_implemented=0
     skipped=0
     created=0
@@ -375,7 +386,8 @@ function all_object_methods!(exprs,ns;skiplist=Symbol[],object_skiplist=Symbol[]
                 same_namespace && in(get_name(i), interface_skiplist) && continue
                 printstyled("$(get_name(i))\n"; color=:blue)
                 for m in get_methods(i)
-                    same_namespace && in(get_name(m), interface_method_skiplist) && continue
+                    in(get_name(m), interface_helper_skiplist) && continue
+                    same_namespace && (in(get_name(m), interface_method_skiplist) || !is_implemented(m, liboverride)) && continue
                     printstyled("$(get_name(m))\n"; color=:green)
                     fun = create_interface_method(m, o, liboverride)
                     fun !== nothing && push!(exprs, fun)
@@ -440,11 +452,11 @@ function all_interface_methods!(exprs,ns;skiplist=Symbol[],interface_skiplist=Sy
     end
 end
 
-function export_methods!(ns,path,prefix;struct_method_skiplist = Symbol[], object_method_skiplist = Symbol[],interface_method_skiplist = Symbol[], struct_skiplist = Symbol[], interface_skiplist = Symbol[], object_skiplist = Symbol[], exclude_deprecated = true, interface_helpers = true)
+function export_methods!(ns,path,prefix;struct_method_skiplist = Symbol[], object_method_skiplist = Symbol[],interface_method_skiplist = Symbol[], struct_skiplist = Symbol[], interface_skiplist = Symbol[], object_skiplist = Symbol[], exclude_deprecated = true, interface_helpers = true, interface_helper_skiplist = Symbol[])
     toplevel, exprs, exports = GI.output_exprs()
 
     all_struct_methods!(exprs,ns, struct_skiplist = struct_skiplist, skiplist = struct_method_skiplist, exclude_deprecated = exclude_deprecated)
-    all_object_methods!(exprs,ns; skiplist = object_method_skiplist, object_skiplist = object_skiplist, exclude_deprecated = exclude_deprecated, interface_helpers, interface_skiplist, interface_method_skiplist)
+    all_object_methods!(exprs,ns; skiplist = object_method_skiplist, object_skiplist = object_skiplist, exclude_deprecated = exclude_deprecated, interface_helpers, interface_skiplist, interface_method_skiplist, interface_helper_skiplist)
     all_interface_methods!(exprs,ns; skiplist = interface_method_skiplist, interface_skiplist = interface_skiplist, exclude_deprecated = exclude_deprecated)
 
     write_to_file(path,"$(prefix)_methods",toplevel)
