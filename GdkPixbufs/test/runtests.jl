@@ -103,6 +103,66 @@ end
     @test_throws MethodError slice(pb, 1:2:5, 1:2)
 end
 
+@testset "Construction from an array" begin
+    (; RGB, RGBA) = GdkPixbufs
+    m3 = [RGB(i, j, 0) for i in 1:10, j in 1:6]
+    m4 = [RGBA(i, j, 0, 5) for i in 1:10, j in 1:6]
+
+    # alpha is determined by the element type
+    for (m, alpha) in ((m3, false), (m4, true))
+        for pb in (GdkPixbuf(m), GdkPixbuf(m, alpha))
+            @test eltype(pb) == eltype(m)
+            @test pb[:, :] == m
+        end
+        @test_throws ArgumentError GdkPixbuf(m, !alpha)
+    end
+
+    # the memory is shared
+    pb = GdkPixbuf(m3)
+    pb[1, 1] = RGB(9, 9, 9)
+    @test m3[1, 1] == RGB(9, 9, 9)
+
+    # colors with the same layout
+    pb = GdkPixbuf(fill(Colors.RGB{Colors.N0f8}(1, 0, 0), 4, 3))
+    @test pb[:, :] == fill(RGB(0xff, 0, 0), 4, 3)
+    pb = GdkPixbuf(fill(Colors.RGBA{Colors.N0f8}(1, 0, 0, 1), 4, 3))
+    @test pb[:, :] == fill(RGBA(0xff, 0, 0, 0xff), 4, 3)
+
+    # raw channels
+    raw = UInt8[c + 10x + 100y for c in 1:3, x in 0:3, y in 0:1]
+    pb = GdkPixbuf(reshape(raw, 12, 2))
+    @test size(pb) == (4, 2)
+    @test pb[2, 1] == RGB(11, 12, 13)
+    @test pb[1, 2] == RGB(101, 102, 103)
+    @test size(GdkPixbuf(zeros(UInt8, 12, 2), true)) == (3, 2)
+    @test_throws ArgumentError GdkPixbuf(zeros(UInt8, 10, 2))
+
+    # views
+    @test GdkPixbuf(view(m3, 2:5, 2:4))[:, :] == m3[2:5, 2:4]
+    @test GdkPixbuf(view(m3, :, 1:2:5))[:, :] == m3[:, 1:2:5]
+    @test GdkPixbuf(view(m3, 3:3, :))[:, :] == m3[3:3, :]
+    @test GdkPixbuf(view(m3, :, 6:6))[:, :] == m3[:, 6:6]
+    @test_throws ArgumentError GdkPixbuf(view(m3, 1:2:9, :))
+    @test_throws ArgumentError GdkPixbuf(view(m3, :, 6:-1:1))
+    @test_throws ArgumentError GdkPixbuf(view(m3, [1, 3], :))
+    @test_throws ArgumentError GdkPixbuf(permutedims(m3)')
+    @test_throws ArgumentError GdkPixbuf(PermutedDimsArray(m3, (2, 1)))
+
+    for T in (Float64, Colors.RGB{Float32}, Colors.ARGB32, Colors.RGB24, Colors.BGR{Colors.N0f8})
+        @test_throws ArgumentError GdkPixbuf(zeros(T, 12, 2))
+    end
+    @test_throws ArgumentError GdkPixbuf(Matrix{RGB}(undef, 0, 3))
+    @test_throws MethodError GdkPixbuf(zeros(UInt8, 3, 4, 2))
+end
+
+@testset "Construction with a size" begin
+    @test size(GdkPixbuf(4, 3)) == (4, 3)
+    @test eltype(GdkPixbuf(4, 3)) == GdkPixbufs.RGBA
+    @test eltype(GdkPixbuf(4, 3, false)) == GdkPixbufs.RGB
+    @test_throws ArgumentError GdkPixbuf(0, 3)
+    @test_throws ArgumentError GdkPixbuf(3, -1)
+end
+
 const nfreed = Ref(0)
 count_freed(::Ptr{Cvoid}, ::Ptr{Cvoid}) = (nfreed[] += 1; nothing)
 

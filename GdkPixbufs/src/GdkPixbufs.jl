@@ -90,8 +90,6 @@ struct RGB
     r::UInt8; g::UInt8; b::UInt8
     RGB(r, g, b) = new(r, g, b)
 end
-convert(::Type{RGB}, x::Unsigned) = RGB(UInt8(x), UInt8(x >> 8), UInt8(x >> 16))
-convert(::Type{U}, x::RGB) where {U <: Unsigned} = convert(U, (x.r) | (x.g >> 8) | (x.b >> 16))
 function convert(::Type{RGB}, x::Colorant)
     c = ColorTypes.RGB{N0f8}(x)
     RGB(reinterpret(UInt8,red(c)),reinterpret(UInt8,green(c)),reinterpret(UInt8,blue(c)))
@@ -101,8 +99,6 @@ struct RGBA
     r::UInt8; g::UInt8; b::UInt8; a::UInt8
     RGBA(r, g, b, a) = new(r, g, b, a)
 end
-convert(::Type{RGBA}, x::Unsigned) = RGBA(UInt8(x), UInt8(x >> 8), UInt8(x >> 16), UInt8(x >> 24))
-convert(::Type{U}, x::RGBA) where {U <: Unsigned} = convert(U, (x.r) | (x.g >> 8) | (x.b >> 16) | (x.a >> 24))
 function convert(::Type{RGBA}, x::Colorant)
     c = ColorTypes.RGBA{N0f8}(x)
     RGBA(reinterpret(UInt8,red(c)),reinterpret(UInt8,green(c)),reinterpret(UInt8,blue(c)),reinterpret(UInt8,alpha(c)))
@@ -180,24 +176,48 @@ bstride(a::MatrixStrided, i) = (i == 1 ? sizeof(eltype(a)) : (i == 2 ? a.rowstri
 bstride(a, i) = stride(a, i) * sizeof(eltype(a))
 
 function GdkPixbuf(width::Integer, height::Integer, has_alpha = true)
-    G_.Pixbuf_new(Colorspace_RGB, has_alpha, 8, width, height)
+    width > 0 && height > 0 || throw(ArgumentError("GdkPixbuf width and height must be positive"))
+    pixbuf = G_.Pixbuf_new(Colorspace_RGB, has_alpha, 8, width, height)
+    pixbuf === nothing && error("could not allocate a $width×$height GdkPixbuf")
+    pixbuf
 end
 
 gc_unref_gdkpixbufdata(::Ptr{Nothing},x) = GObjects.gc_unref(x)
 gc_ref_closure_gdkpixbufdata(x::T) where {T} = (GObjects.gc_ref(x), @cfunction(gc_unref_gdkpixbufdata, Nothing, (Ptr{Nothing},Any)))
 
-function GdkPixbuf(data::AbstractArray, has_alpha = false)
-    local pixbuf::Ptr{GObject}
-    if data !== nothing # RGB or RGBA array, packed however you wish
-        alpha = convert(Bool, has_alpha)
-        width = size(data, 1) * bstride(data, 1)/(3 + Int(alpha))
-        height = size(data, 2)
-        ref_data, deref_data = gc_ref_closure_gdkpixbufdata(data)
-        pixbuf = ccall((:gdk_pixbuf_new_from_data, libgdkpixbuf), Ptr{GObject},
-            (Ptr{Nothing}, Cint, Cint, Cint, Cint, Cint, Cint, Ptr{Cvoid}, Ptr{Nothing}),
-            data, 0, alpha, 8, width, height, bstride(data, 2),
-            deref_data, ref_data)
-    end
+# Whether pixels of type T have an alpha channel. T must have the memory layout used by GdkPixbuf.
+pixel_has_alpha(::Union{Type{RGB}, Type{ColorTypes.RGB{N0f8}}}) = false
+pixel_has_alpha(::Union{Type{RGBA}, Type{ColorTypes.RGBA{N0f8}}}) = true
+pixel_has_alpha(::Type{T}) where {T} =
+    throw(ArgumentError("cannot create a GdkPixbuf from elements of type $T; use RGB{N0f8}, RGBA{N0f8}, or UInt8"))
+
+function pixel_format(::Type{T}, has_alpha) where {T}
+    alpha = pixel_has_alpha(T)
+    has_alpha === nothing || has_alpha == alpha ||
+        throw(ArgumentError("has_alpha = $has_alpha does not match the element type $T"))
+    return alpha, 1
+end
+# Each column holds the channels of one row of pixels.
+function pixel_format(::Type{UInt8}, has_alpha)
+    alpha = something(has_alpha, false)
+    return alpha, 3 + alpha
+end
+
+# The pixbuf uses the memory of `data`, which is kept alive until the pixbuf is finalized.
+function GdkPixbuf(data::AbstractMatrix, has_alpha::Maybe(Bool) = nothing)
+    alpha, elements_per_pixel = pixel_format(eltype(data), has_alpha)
+    isempty(data) && throw(ArgumentError("cannot create a GdkPixbuf from an empty array"))
+    n, height = size(data)
+    width, remainder = divrem(n, elements_per_pixel)
+    remainder == 0 ||
+        throw(ArgumentError("the first dimension of the array must be a multiple of $elements_per_pixel, got $n"))
+    (n == 1 || stride(data, 1) == 1) && (height == 1 || stride(data, 2) >= n) ||
+        throw(ArgumentError("the columns of the array must be contiguous in memory; use `collect` to make a copy"))
+    ref_data, deref_data = gc_ref_closure_gdkpixbufdata(data)
+    pixbuf = ccall((:gdk_pixbuf_new_from_data, libgdkpixbuf), Ptr{GObject},
+        (Ptr{Nothing}, Cint, Cint, Cint, Cint, Cint, Cint, Ptr{Cvoid}, Ptr{Nothing}),
+        data, Colorspace_RGB, alpha, 8, width, height, height == 1 ? n * sizeof(eltype(data)) : bstride(data, 2),
+        deref_data, ref_data)
     return GdkPixbufLeaf(pixbuf, true)
 end
 
