@@ -119,6 +119,27 @@ Attributes already set on `layout` are kept.
 text(layout::PangoLayout, str::AbstractString) = G_.set_text(layout, str, -1)
 
 """
+    Pango.markup(layout::PangoLayout, str::AbstractString)
+
+Set the text and attributes of `layout` from `str`, which is in
+[Pango markup](https://docs.gtk.org/Pango/pango_markup.html) format. This replaces any
+attributes already set on `layout`.
+
+Throws a `GErrorException` describing the problem if `str` is not valid markup, in which case
+`layout` is not changed. The characters `&` and `<` must be escaped (as `&amp;` and `&lt;`)
+to appear in the text.
+"""
+function markup(layout::PangoLayout, str::AbstractString)
+    # pango_layout_set_markup only logs a warning if the markup is invalid, so check it first
+    err = GObjects.err_buf()
+    ccall(("pango_parse_markup", libpango), Cint,
+          (Cstring, Cint, UInt32, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Cvoid}, Ptr{Ptr{GObjects.GError}}),
+          str, -1, 0, C_NULL, C_NULL, C_NULL, err)
+    GObjects.check_err(err)
+    G_.set_markup(layout, str, -1)
+end
+
+"""
     Pango.show_layout(cr::cairoContext, layout::PangoLayout)
 
 Draw `layout` on `cr`, with the top-left corner of the layout at the current point and

@@ -30,6 +30,35 @@ using Cairo_jll: libcairo
     @test_throws ArgumentError Pango.text(l, "a\0b")
 end
 
+@testset "markup" begin
+    l = PangoLayout(PangoContext(Pango.default_font_map()))
+    Pango.text(l, "big")
+    plain = Pango.size(l)
+    Pango.markup(l, "<span size='xx-large'>big</span>")
+    @test Pango.text(l) == "big"
+    large = Pango.size(l)
+    @test large[2] > plain[2]
+
+    for (str, msg) in (("<b>bold", "markup"), ("salt & pepper", "&amp;"), ("<nosuchtag>a</nosuchtag>", "nosuchtag"))
+        err = try
+            Pango.markup(l, str)
+            nothing
+        catch e
+            e
+        end
+        @test err isa Pango.GLib.GErrorException
+        @test occursin(msg, sprint(showerror, err))
+        @test Pango.text(l) == "big"
+        @test Pango.size(l) == large
+    end
+    @test_throws ArgumentError Pango.markup(l, "a\0b")
+
+    Pango.markup(l, "salt &amp; pepper")
+    @test Pango.text(l) == "salt & pepper"
+    Pango.markup(l, "")
+    @test Pango.text(l) == ""
+end
+
 @testset "drawing" begin
     # A8 surface: one byte of coverage per pixel
     w, h = 200, 50
