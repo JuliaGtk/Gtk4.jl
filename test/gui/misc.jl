@@ -290,3 +290,11 @@ end
 Gtk4.set_EGL_vendorlib_dirs("")
 
 end
+
+@testset "GTK objects are released on the GTK thread" begin
+    @test GLib.release_thread[] == Threads.threadid()
+    @test GLib.is_thread_bound(GtkButton())
+    @test GLib.is_thread_bound(GtkAdjustment(0, 0, 1, 0.1, 0.1, 0))  # not a widget
+    @test GLib.is_thread_bound(GtkCanvas())
+    @test !GLib.is_thread_bound(GSimpleAction("unbound"))
+end

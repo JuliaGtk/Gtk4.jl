@@ -110,3 +110,26 @@ end
     @test all(i -> refcount(store[i]) <= 2, 1:200)
     @test table_is_consistent(GObjects.gc_preserve_glib)
 end
+
+@testset "thread-bound objects are released on their thread" begin
+    GObjects.run_delayed_finalizers()
+    saved = GObjects.release_thread[]
+    push!(GObjects.thread_bound_modules, GObjects)
+    try
+        GObjects.release_thread[] = 0  # no thread may release them
+        before = length(GObjects.gc_preserve_glib)
+        for _ in 1:1000
+            GSimpleAction("bound")
+        end
+        GC.gc()
+        GObjects.run_delayed_finalizers()
+        @test length(GObjects.gc_preserve_glib) >= before + 900
+
+        GObjects.release_thread[] = Threads.threadid()
+        GObjects.run_delayed_finalizers()
+        @test length(GObjects.gc_preserve_glib) <= before + 10
+    finally
+        pop!(GObjects.thread_bound_modules)
+        GObjects.release_thread[] = saved
+    end
+end

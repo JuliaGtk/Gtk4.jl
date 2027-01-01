@@ -195,6 +195,9 @@ function set_EGL_vendorlib_dirs(dirs)
     @info("Setting will take effect after restarting Julia.")
 end
 
+# widget types defined outside this module
+GLib.is_thread_bound(::GtkWidget) = true
+
 const initialized = Ref(false)  # whether `init_check` succeeded, not necessarily the same as GTK4's `is_initialized`
 
 function __init__()
@@ -254,6 +257,8 @@ function __init__()
         end
     end
 
+    # GTK objects must be destroyed on the thread that initializes GTK
+    GLib.bind_release_thread(Gtk4)
     initialized[] = ccall((:gtk_init_check, libgtk4), Cint, ()) != 0
     if !initialized[]
         @warn("Gtk4 initialization failed. Calling Gtk4 methods will cause Julia to crash.")

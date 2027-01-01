@@ -418,9 +418,26 @@ end
 # reference) or a WeakRef to it. The key must not depend on the WeakRef's value, which is cleared
 # before the object's finalizer runs.
 const gc_preserve_glib = Dict{UInt, Union{GObject, WeakRef}}()
-const await_finalize = Dict{UInt, GObject}() # keyed by objectid
+# Wrappers whose release has been deferred, keyed by objectid. Those in `await_finalize_bound`
+# are thread-bound and are only released on `release_thread`.
+const await_finalize = Dict{UInt, GObject}()
+const await_finalize_bound = Dict{UInt, GObject}()
 
-# Guards gc_preserve_glib, await_finalize, and each wrapper's GLib qdata and `handle`. It is a
+const thread_bound_modules = Module[]
+const release_thread = Ref(0) # a thread ID, or 0 if there is no such thread
+
+# Makes the current thread the one that releases objects of the types defined in `mod`.
+function bind_release_thread(mod::Module)
+    mod in thread_bound_modules || push!(thread_bound_modules, mod)
+    release_thread[] = Threads.threadid()
+    nothing
+end
+
+# Whether the reference to an object may only be dropped on `release_thread`, because destroying
+# the object is not thread-safe. Packages add methods for types that are subtypes of their own.
+is_thread_bound(@nospecialize(x::GObject)) = parentmodule(typeof(x)) in thread_bound_modules
+
+# Guards gc_preserve_glib, the two await_finalize dictionaries, and each wrapper's GLib qdata and `handle`. It is a
 # spin lock because it is taken in finalizers, which must not switch tasks. It is not reentrant,
 # so nothing that can call back into Julia (such as g_object_unref) may run while it is held.
 # Holding it keeps finalizers from running on the current thread.
@@ -453,8 +470,11 @@ end
 Base.@nospecializeinfer function delref(@nospecialize(x::GObject))
     # internal helper function
     exiting[] && return # unnecessary to cleanup if we are about to die anyways
-    if g_yielded[] # avoid releasing objects at random times
-        @lock gc_preserve_glib_lock await_finalize[objectid(x)] = x
+    bound = is_thread_bound(x)
+    # avoid releasing objects at random times, or on the wrong thread
+    if g_yielded[] || (bound && Threads.threadid() != release_thread[])
+        queue = bound ? await_finalize_bound : await_finalize
+        @lock gc_preserve_glib_lock queue[objectid(x)] = x
         return
     end
     finalize_gc_unref(x)
@@ -521,9 +541,15 @@ gc_ref(x::GObject) = pointer_from_objref(gobject_ref(x))
 function run_delayed_finalizers()
     exiting[] && return # unnecessary to cleanup if we are about to die anyways
     g_yielded[] && return # can't run them right now
+    release_queued(await_finalize)
+    Threads.threadid() == release_thread[] && release_queued(await_finalize_bound)
+    nothing
+end
+
+function release_queued(queue::Dict{UInt, GObject})
     while true
         x = @lock gc_preserve_glib_lock begin
-            isempty(await_finalize) ? nothing : pop!(await_finalize).second
+            isempty(queue) ? nothing : pop!(queue).second
         end
         x === nothing && break
         finalize_gc_unref(x)
