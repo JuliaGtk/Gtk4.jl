@@ -102,6 +102,17 @@ get_item = only(filter(m -> GI.get_name(m) === :get_item, GI.get_methods(GI.GINa
 
 end
 
+@testset "Constructor keyword arguments" begin
+    ns=GI.GINamespace(:Gio,"2.0")
+    has_kwargs(name) = all(contains("kwargs..."), string.(GI.get_constructors(ns[name])))
+    @test has_kwargs(:SimpleAction)
+    # its only properties are inherited from GSocketAddress
+    @test isempty(GI.get_properties(ns[:NativeSocketAddress]))
+    @test has_kwargs(:NativeSocketAddress)
+    # has no properties
+    @test !has_kwargs(:SimpleActionGroup)
+end
+
 @testset "Library names" begin
 
 @test GI.symbol_from_lib("libpango-1.0.so.0") === :libpango

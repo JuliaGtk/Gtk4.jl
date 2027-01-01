@@ -293,13 +293,15 @@ end
 ## GtkApplication and actions
 
 """
-    GtkApplication(id = nothing, flags = GObjects.ApplicationFlags_FLAGS_NONE)
+    GtkApplication(id = nothing, flags = GObjects.ApplicationFlags_FLAGS_NONE; kwargs...)
 
-Create a `GtkApplication` with DBus id `id` and flags.
+Create a `GtkApplication` with DBus id `id` and flags. Keyword arguments set GObject properties.
 
 Related GTK function: [`gtk_application_new`()]($(gtkdoc_method_url("gtk4","Application","new")))
 """
-GtkApplication(id = nothing, flags = GObjects.ApplicationFlags_FLAGS_NONE) = GtkApplication(id,flags; kwargs...)
+function GtkApplication(id::Union{Nothing,AbstractString,Symbol} = nothing; kwargs...)
+    GtkApplication(id, GObjects.ApplicationFlags_FLAGS_NONE; kwargs...)
+end
 function push!(app::GtkApplication, win::GtkWindow)
     G_.add_window(app, win)
     app

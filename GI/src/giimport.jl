@@ -1020,7 +1020,7 @@ function get_constructors(info::Union{GIStructInfo,GIObjectInfo};skiplist=Symbol
                 continue
             end
             mname = constructor_name(minfo, get_name(minfo))
-            fun = if isa(info, GIObjectInfo) && length(get_properties(info))>0
+            fun = if isa(info, GIObjectInfo) && has_properties(info)
                 quote
                     function $tname($(jparams(jargs)...); kwargs...)
                         obj = G_.$mname($(names(jargs)...))

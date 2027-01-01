@@ -373,6 +373,13 @@ function get_properties(info::GIInterfaceInfo)
                   (Ptr{GIBaseInfo}, Cint), info, i)) for i=0:n-1]
 end
 
+# whether an object has any properties, including those of its parents and interfaces
+has_properties(::Nothing) = false
+function has_properties(info::GIObjectInfo)
+    !isempty(get_properties(info)) || any(i -> !isempty(get_properties(i)), get_interfaces(info)) ||
+        has_properties(get_parent(info))
+end
+
 # including the interfaces
 function get_all_signals(info::GIObjectInfo)
     sigs = get_signals(info)
