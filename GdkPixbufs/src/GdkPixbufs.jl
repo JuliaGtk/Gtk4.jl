@@ -301,11 +301,15 @@ function __init__()
 
     @static if GObjects.libdir == ""
         cache_dir = @get_scratch!("gdk-pixbuf-cache")
-        treehash_cache_path = joinpath(cache_dir, "gdk_pixbuf_treehash.cache")
+        cache_key_path = joinpath(cache_dir, "loaders.key")
         loaders_cache_path = joinpath(cache_dir, "loaders.cache")
 
-        gdk_pixbuf_treehash = basename(gdk_pixbuf_jll.artifact_dir)
-        if !isfile(treehash_cache_path) || read(treehash_cache_path, String) != gdk_pixbuf_treehash
+        # The cache contains absolute paths to the loaders in both artifacts.
+        cache_key = gdk_pixbuf_jll.artifact_dir
+        if Librsvg_jll.is_available()
+            cache_key = string(cache_key, '\n', Librsvg_jll.artifact_dir)
+        end
+        if !isfile(loaders_cache_path) || !isfile(cache_key_path) || read(cache_key_path, String) != cache_key
             open(loaders_cache_path, write=true) do io
                 # Cache builtin gdx-pixbuf modules
                 write(io, query_pixbuf_loaders(gdk_pixbuf_jll.gdk_pixbuf_loaders_dir))
@@ -321,14 +325,11 @@ function __init__()
                 end
             end
 
-            rm(treehash_cache_path; force=true)
-            open(treehash_cache_path, write=true) do io
-                write(io, gdk_pixbuf_treehash)
-            end
-
-            # Point gdk to our cached loaders
-            ENV["GDK_PIXBUF_MODULE_FILE"] = loaders_cache_path
+            write(cache_key_path, cache_key)
         end
+
+        # Point gdk to our cached loaders
+        ENV["GDK_PIXBUF_MODULE_FILE"] = loaders_cache_path
     end
 end
 

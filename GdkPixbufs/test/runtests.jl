@@ -58,4 +58,34 @@ icon[1,1] = colorant"red"
 @test icon[1,1] == GdkPixbufs.RGBA(0xff,0,0,0xff)
 end
 
+# Loading GdkPixbufs in this process created the loader cache, so the new process finds an existing one.
+@testset "Loaders with an existing cache" begin
+if GdkPixbufs.GObjects.libdir == ""
+    code = """
+        using GdkPixbufs
+        foreach(f -> println(unsafe_string(f.name)), GdkPixbufs.G_.get_formats())
+        if "svg" in ARGS
+            path = joinpath(mktempdir(), "test.svg")
+            write(path, "<svg xmlns='http://www.w3.org/2000/svg' width='12' height='7'/>")
+            println(size(GdkPixbuf(path)))
+        end
+        """
+    svg = GdkPixbufs.Librsvg_jll.is_available()
+    cmd = `$(Base.julia_cmd()) --startup-file=no -e $code $(svg ? "svg" : "")`
+    # The module file set by this process must not be inherited. `withenv` is used because a command
+    # with its own environment prints all of it if the process fails.
+    output = withenv("GDK_PIXBUF_MODULE_FILE" => nothing,
+                     "JULIA_PROJECT" => Base.active_project(),
+                     "JULIA_LOAD_PATH" => join(LOAD_PATH, Sys.iswindows() ? ';' : ':')) do
+        readlines(cmd)
+    end
+    @test "gif" in output
+    @test "tiff" in output
+    if svg
+        @test "svg" in output
+        @test "(12, 7)" in output
+    end
+end
+end
+
 end
