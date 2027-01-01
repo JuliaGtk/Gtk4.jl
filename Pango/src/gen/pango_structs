@@ -134,17 +134,6 @@ begin
     convert(::Type{PangoItem}, p::Ptr{_PangoItem}, owns = false) = PangoItem(p, owns)
     const PangoItemLike = Union{Ref{_PangoItem}, PangoItem}
     convert(::Type{PangoItemLike}, p, owns) = convert(PangoItem, p, owns)
-    struct _PangoGlyphVisAttr
-        is_cluster_start::UInt32
-        is_color::UInt32
-    end
-    mutable struct PangoGlyphVisAttr
-        handle::Ptr{_PangoGlyphVisAttr}
-    end
-    unsafe_convert(::Type{Ptr{_PangoGlyphVisAttr}}, box::PangoGlyphVisAttr) = convert(Ptr{_PangoGlyphVisAttr}, box.handle)
-    convert(::Type{PangoGlyphVisAttr}, p::Ptr{_PangoGlyphVisAttr}, owns = false) = PangoGlyphVisAttr(p, owns)
-    const PangoGlyphVisAttrLike = Union{Ref{_PangoGlyphVisAttr}, PangoGlyphVisAttr}
-    convert(::Type{PangoGlyphVisAttrLike}, p, owns) = convert(PangoGlyphVisAttr, p, owns)
     struct _PangoGlyphGeometry
         width::Int32
         x_offset::Int32
@@ -411,55 +400,6 @@ begin
         push!(gboxed_types, PangoLayoutIter)
     end
     const PangoLayoutIterLike = PangoLayoutIter
-    struct _PangoLayoutLine
-        layout::Ptr{GObject}
-        start_index::Int32
-        length::Int32
-        runs::Ptr{GLib._GSList{_PangoGlyphItem}}
-        is_paragraph_start::UInt32
-        resolved_dir::UInt32
-    end
-    mutable struct PangoLayoutLine <: GBoxed
-        handle::Ptr{_PangoLayoutLine}
-        register_g_type!(PangoLayoutLine, (()->ccall(("pango_layout_line_get_type", libpango), GType, ())))
-        function PangoLayoutLine(ref::Ptr{T}, own::Bool = false) where T <: Union{GBoxed, _PangoLayoutLine}
-            x = new(ref)
-            if own
-                finalizer(GLib.delboxed, x)
-            end
-            x
-        end
-        push!(gboxed_types, PangoLayoutLine)
-    end
-    unsafe_convert(::Type{Ptr{_PangoLayoutLine}}, box::PangoLayoutLine) = convert(Ptr{_PangoLayoutLine}, box.handle)
-    convert(::Type{PangoLayoutLine}, p::Ptr{_PangoLayoutLine}, owns = false) = PangoLayoutLine(p, owns)
-    const PangoLayoutLineLike = Union{Ref{_PangoLayoutLine}, PangoLayoutLine}
-    convert(::Type{PangoLayoutLineLike}, p, owns) = convert(PangoLayoutLine, p, owns)
-    struct _PangoLogAttr
-        is_line_break::UInt32
-        is_mandatory_break::UInt32
-        is_char_break::UInt32
-        is_white::UInt32
-        is_cursor_position::UInt32
-        is_word_start::UInt32
-        is_word_end::UInt32
-        is_sentence_boundary::UInt32
-        is_sentence_start::UInt32
-        is_sentence_end::UInt32
-        backspace_deletes_character::UInt32
-        is_expandable_space::UInt32
-        is_word_boundary::UInt32
-        break_inserts_hyphen::UInt32
-        break_removes_preceding::UInt32
-        reserved::UInt32
-    end
-    mutable struct PangoLogAttr
-        handle::Ptr{_PangoLogAttr}
-    end
-    unsafe_convert(::Type{Ptr{_PangoLogAttr}}, box::PangoLogAttr) = convert(Ptr{_PangoLogAttr}, box.handle)
-    convert(::Type{PangoLogAttr}, p::Ptr{_PangoLogAttr}, owns = false) = PangoLogAttr(p, owns)
-    const PangoLogAttrLike = Union{Ref{_PangoLogAttr}, PangoLogAttr}
-    convert(::Type{PangoLogAttrLike}, p, owns) = convert(PangoLogAttr, p, owns)
     struct _PangoMatrix
         xx::Float64
         xy::Float64
@@ -701,5 +641,5 @@ begin
         ret = f(fontset, font)
         convert(Cint, ret)
     end
-    export PangoLanguage, PangoColor, _PangoColor, PangoColorLike, PangoAttrClass, _PangoAttrClass, PangoAttrClassLike, PangoRectangle, _PangoRectangle, PangoRectangleLike, PangoFontDescription, PangoAttribute, _PangoAttribute, PangoAttributeLike, PangoAnalysis, _PangoAnalysis, PangoAnalysisLike, PangoItem, _PangoItem, PangoItemLike, PangoGlyphVisAttr, _PangoGlyphVisAttr, PangoGlyphVisAttrLike, PangoGlyphGeometry, _PangoGlyphGeometry, PangoGlyphGeometryLike, PangoGlyphInfo, _PangoGlyphInfo, PangoGlyphInfoLike, PangoGlyphString, _PangoGlyphString, PangoGlyphStringLike, PangoGlyphItem, _PangoGlyphItem, PangoGlyphItemLike, PangoAttrColor, PangoAttrColorLike, _PangoAttrColor, PangoAttrFloat, PangoAttrFloatLike, _PangoAttrFloat, PangoAttrFontDesc, PangoAttrFontDescLike, _PangoAttrFontDesc, PangoAttrFontFeatures, PangoAttrFontFeaturesLike, _PangoAttrFontFeatures, PangoAttrInt, PangoAttrIntLike, _PangoAttrInt, PangoAttrIterator, PangoAttrLanguage, PangoAttrLanguageLike, _PangoAttrLanguage, PangoAttrList, PangoAttrShape, PangoAttrShapeLike, _PangoAttrShape, PangoAttrSize, PangoAttrSizeLike, _PangoAttrSize, PangoAttrString, PangoAttrStringLike, _PangoAttrString, PangoFontMetrics, PangoFontMetricsLike, _PangoFontMetrics, PangoGlyphItemIter, PangoGlyphItemIterLike, _PangoGlyphItemIter, PangoLayoutIter, PangoLayoutLine, PangoLayoutLineLike, _PangoLayoutLine, PangoLogAttr, PangoLogAttrLike, _PangoLogAttr, PangoMatrix, PangoMatrixLike, _PangoMatrix, PangoScriptIter, PangoTabArray, PangoContext, PangoContextLeaf, PangoCoverage, PangoCoverageLeaf, PangoFont, PangoFontFace, PangoFontFamily, PangoFontMap, PangoFontset, PangoFontsetSimple, PangoFontsetSimpleLeaf, PangoLayout, PangoLayoutLeaf, PangoRenderer, PangoAttrDataCopyFunc, PangoAttrFilterFunc, PangoFontsetForeachFunc
+    export PangoLanguage, PangoColor, _PangoColor, PangoColorLike, PangoAttrClass, _PangoAttrClass, PangoAttrClassLike, PangoRectangle, _PangoRectangle, PangoRectangleLike, PangoFontDescription, PangoAttribute, _PangoAttribute, PangoAttributeLike, PangoAnalysis, _PangoAnalysis, PangoAnalysisLike, PangoItem, _PangoItem, PangoItemLike, PangoGlyphGeometry, _PangoGlyphGeometry, PangoGlyphGeometryLike, PangoGlyphInfo, _PangoGlyphInfo, PangoGlyphInfoLike, PangoGlyphString, _PangoGlyphString, PangoGlyphStringLike, PangoGlyphItem, _PangoGlyphItem, PangoGlyphItemLike, PangoAttrColor, PangoAttrColorLike, _PangoAttrColor, PangoAttrFloat, PangoAttrFloatLike, _PangoAttrFloat, PangoAttrFontDesc, PangoAttrFontDescLike, _PangoAttrFontDesc, PangoAttrFontFeatures, PangoAttrFontFeaturesLike, _PangoAttrFontFeatures, PangoAttrInt, PangoAttrIntLike, _PangoAttrInt, PangoAttrIterator, PangoAttrLanguage, PangoAttrLanguageLike, _PangoAttrLanguage, PangoAttrList, PangoAttrShape, PangoAttrShapeLike, _PangoAttrShape, PangoAttrSize, PangoAttrSizeLike, _PangoAttrSize, PangoAttrString, PangoAttrStringLike, _PangoAttrString, PangoFontMetrics, PangoFontMetricsLike, _PangoFontMetrics, PangoGlyphItemIter, PangoGlyphItemIterLike, _PangoGlyphItemIter, PangoLayoutIter, PangoMatrix, PangoMatrixLike, _PangoMatrix, PangoScriptIter, PangoTabArray, PangoContext, PangoContextLeaf, PangoCoverage, PangoCoverageLeaf, PangoFont, PangoFontFace, PangoFontFamily, PangoFontMap, PangoFontset, PangoFontsetSimple, PangoFontsetSimpleLeaf, PangoLayout, PangoLayoutLeaf, PangoRenderer, PangoAttrDataCopyFunc, PangoAttrFilterFunc, PangoFontsetForeachFunc
 end

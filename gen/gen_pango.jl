@@ -10,11 +10,14 @@ GI.export_consts!(ns, path, "pango"; export_constants = false)
 
 toplevel, exprs, exports = GI.output_exprs()
 
-first_list=[:Language,:Color,:AttrClass,:Rectangle,:FontDescription,:Attribute,:Analysis,:Item,:GlyphVisAttr,:GlyphGeometry,:GlyphInfo,:GlyphString,:GlyphItem]
+first_list=[:Language,:Color,:AttrClass,:Rectangle,:FontDescription,:Attribute,:Analysis,:Item,:GlyphGeometry,:GlyphInfo,:GlyphString,:GlyphItem]
 
 struct_skiplist = []
 
-GI.export_struct_exprs!(ns,path, "pango", [], []; first_list = first_list)
+# These contain bitfields, which are not described by the typelib, so they are defined by hand
+bitfield_structs = [:GlyphVisAttr,:LogAttr,:LayoutLine]
+
+GI.export_struct_exprs!(ns,path, "pango", bitfield_structs, []; first_list = first_list)
 
 struct_method_skiplist=[:filter,:get_tabs]
 

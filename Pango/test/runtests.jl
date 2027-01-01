@@ -139,6 +139,43 @@ end
     @test runs[2].logical.x == runs[1].logical.x + runs[1].logical.width
 end
 
+@testset "bitfield structs" begin
+    # sizes of the C structs
+    @test sizeof(Pango._PangoGlyphVisAttr) == 4
+    @test sizeof(Pango._PangoGlyphInfo) == 20
+    @test sizeof(Pango._PangoLogAttr) == 4
+    @test sizeof(Pango._PangoLayoutLine) == (Sys.WORD_SIZE == 64 ? 32 : 20)
+
+    l = PangoLayout(PangoContext(Pango.default_font_map()))
+    Pango.text(l, "a bc\nd")
+    attrs = Pango.log_attrs(l)
+    @test attrs == Pango.log_attrs_readonly(l)
+    @test length(attrs) == length(Pango.text(l)) + 1
+    # the last element is for the position after the text, which Pango treats as a paragraph separator
+    @test findall(a -> a.is_white, attrs) == [2, 5, 7]
+    @test findall(a -> a.is_word_start, attrs) == [1, 3, 6]
+    @test findall(a -> a.is_word_end, attrs) == [2, 5, 7]
+    @test findall(a -> a.is_mandatory_break, attrs) == [6, 7]
+    @test :is_white in propertynames(attrs[1])
+    @test_throws Exception attrs[1].not_a_field
+
+    Pango.text(l, "aba")
+    r = only(Pango.runs(l))
+    glyphs = unsafe_load(unsafe_load(r.run.handle).glyphs)
+    infos = [unsafe_load(glyphs.glyphs, i) for i in 1:glyphs.num_glyphs]
+    @test length(infos) == 3
+    @test infos[1].glyph == infos[3].glyph != infos[2].glyph
+    @test sum(g -> g.geometry.width, infos) == r.logical.width
+    @test all(g -> g.attr.is_cluster_start, infos)
+
+    Pango.text(l, "one\nאב")
+    for (x, dir) in zip(Pango.lines(l), (Pango.Direction_LTR, Pango.Direction_RTL))
+        line = unsafe_load(x.line.handle)
+        @test line.is_paragraph_start
+        @test line.resolved_dir === dir
+    end
+end
+
 @testset "font description" begin
     fd2 = PangoFontDescription("Sans")
     show(IOBuffer(), fd2)
@@ -212,7 +249,7 @@ end
 
 @testset "accessors" begin
     for name in (:set_fields, :family_static, :features_static, :variations_static,
-                 :lines_readonly, :log_attrs, :log_attrs_readonly)
+                 :lines_readonly)
         @test !isdefined(Pango, name)
     end
     @test !hasmethod(length, Tuple{PangoLayoutLine})

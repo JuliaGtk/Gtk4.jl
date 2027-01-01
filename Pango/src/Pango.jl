@@ -29,7 +29,9 @@ import CEnum: @cenum, CEnum
 import BitFlags: @bitflag
 
 include("gen/pango_consts")
+include("bitfields.jl")
 include("gen/pango_structs")
+include("layout_line.jl")
 
 include("Cairo.jl")
 
@@ -64,8 +66,7 @@ end
 let skiplist = [:length, :size, # extend or shadow Base functions with a different meaning
             :set_fields, # `get_set_fields` is a getter, but this name reads like a setter
             :family_static, :features_static, :variations_static, # C keeps a pointer to the string, which Julia may free
-            :lines, :lines_readonly, # elements of the returned list can't be accessed; `lines` is defined below
-            :log_attrs, :log_attrs_readonly] # the C struct uses bitfields, which _PangoLogAttr doesn't match
+            :lines, :lines_readonly] # elements of the returned list can't be accessed; `lines` is defined below
     for func in filter(x->startswith(string(x),"get_"),Base.names(G_,all=true))
         ms=methods(getfield(Pango.G_,func))
         v=Symbol(string(func)[5:end])
