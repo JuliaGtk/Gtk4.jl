@@ -1,5 +1,6 @@
 module GdkPixbufsTestModule
 using Test, GdkPixbufs, Colors
+using GdkPixbufs: GObjects
 
 @testset "pixbuf" begin
 
@@ -47,6 +48,38 @@ end
     @test b.nbytes == 75
 end
 
+const nfreed = Ref(0)
+count_freed(::Ptr{Cvoid}, ::Ptr{Cvoid}) = (nfreed[] += 1; nothing)
+
+@noinline function pixel_view()
+    pb = GdkPixbuf(10, 10, false)
+    fill!(pb, GdkPixbufs.RGB(7, 7, 7))
+    ccall((:g_object_weak_ref, GObjects.libgobject), Cvoid, (Ptr{GObjects.GObject}, Ptr{Cvoid}, Ptr{Cvoid}),
+          pb, @cfunction(count_freed, Cvoid, (Ptr{Cvoid}, Ptr{Cvoid})), C_NULL)
+    convert(GdkPixbufs.MatrixStrided, pb)
+end
+
+# unreferencing a GObject from a finalizer may be deferred to the main loop
+function collect_garbage()
+    for _ in 1:5
+        GC.gc()
+        sleep(0.01)
+        ccall((:g_main_context_iteration, GObjects.libglib), Cint, (Ptr{Cvoid}, Cint), C_NULL, false)
+    end
+end
+
+@testset "Pixel view keeps its pixbuf alive" begin
+    nfreed[] = 0
+    views = [pixel_view() for _ in 1:10]
+    collect_garbage()
+    @test nfreed[] == 0
+    # reading the pixels is only safe if the pixbufs are alive
+    nfreed[] == 0 && @test all(a -> a[10, 10] == GdkPixbufs.RGB(7, 7, 7), views)
+    empty!(views)
+    collect_garbage()
+    @test nfreed[] > 0
+end
+
 @testset "Transparent pixbuf" begin
 icon = Matrix{GdkPixbufs.RGBA}(undef, 40, 20)
 fill!(icon, GdkPixbufs.RGBA(0,0xff,0, 0xff))
@@ -60,7 +93,7 @@ end
 
 # Loading GdkPixbufs in this process created the loader cache, so the new process finds an existing one.
 @testset "Loaders with an existing cache" begin
-if GdkPixbufs.GObjects.libdir == ""
+if GObjects.libdir == ""
     code = """
         using GdkPixbufs
         foreach(f -> println(unsafe_string(f.name)), GdkPixbufs.G_.get_formats())

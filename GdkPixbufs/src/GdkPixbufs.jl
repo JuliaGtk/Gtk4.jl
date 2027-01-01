@@ -122,7 +122,8 @@ mutable struct MatrixStrided{T} <: AbstractMatrix{T}
     rowstride::Int
     width::Int
     height::Int
-    function MatrixStrided{T}(p::Ptr = C_NULL; nbytes = -1, rowstride = -1, width = -1, height = -1) where T
+    owner::Any # the object whose memory p points to, kept alive as long as this one
+    function MatrixStrided{T}(p::Ptr = C_NULL; nbytes = -1, rowstride = -1, width = -1, height = -1, owner = nothing) where T
         if width == -1
             @assert(rowstride > 0, "MatrixStrided rowstride must be > 0 if width not given")
             width = div(rowstride, sizeof(T))
@@ -153,10 +154,10 @@ mutable struct MatrixStrided{T} <: AbstractMatrix{T}
             @assert(nbytes >= nbytes_req, "MatrixStrided nbytes too small to contain array")
         end
         if p == C_NULL
-            a = new{T}(GLib.g_malloc(nbytes), nbytes, rowstride, width, height)
+            a = new{T}(GLib.g_malloc(nbytes), nbytes, rowstride, width, height, nothing)
             finalizer(a -> GLib.g_free(a.p), a)
         else
-            a = new{T}(p, nbytes, rowstride, width, height)
+            a = new{T}(p, nbytes, rowstride, width, height, owner)
         end
         a
     end
@@ -278,7 +279,7 @@ function convert(::Type{MatrixStrided}, img::GdkPixbuf)
     MatrixStrided(
         convert(Ptr{eltype(img)}, ccall((:gdk_pixbuf_get_pixels, libgdkpixbuf), Ptr{Nothing}, (Ptr{GObject},), img)),
         width = width(img), height = height(img),
-        rowstride = G_.get_rowstride(img))
+        rowstride = G_.get_rowstride(img), owner = img)
 end
 getindex(img::GdkPixbuf, x::Index, y::Index) = convert(MatrixStrided, img)[x, y]
 setindex!(img::GdkPixbuf, pix, x::Index, y::Index) = setindex!(convert(MatrixStrided, img), pix, x, y)
