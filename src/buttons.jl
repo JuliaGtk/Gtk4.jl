@@ -65,15 +65,13 @@ active. The signal "toggled" can be used to set callbacks for when the toggle
 state changes. Keyword arguments allow you to set GObject properties.
 """ GtkToggleButton
 
-"""
+@doc """
     group(b::Union{GtkCheckButton,GtkToggleButton}, b2::Union{Nothing,GtkCheckButton,GtkToggleButton})
 
 Puts `b` into the same exclusivity group as `b2`, so that only one button in the
 group can be active at a time. Pass `nothing` for `b2` to remove `b` from its
 current group.
-"""
-group(cb::GtkCheckButton, cb2::Union{Nothing,GtkCheckButton}) = G_.set_group(cb, cb2)
-group(tb::GtkToggleButton, tb2::Union{Nothing,GtkToggleButton}) = G_.set_group(tb, tb2)
+""" group
 
 # GtkToggleButton is a subclass of GtkButton so "clicked" signal is also available for it
 # GtkCheckButton only has "toggled"
@@ -139,7 +137,7 @@ See also [`popup`](@ref).
 """
 popdown(b::GtkMenuButton) = G_.popdown(b)
 
-function GtkPopoverMenu(model::GMenu, nested::Bool = false; kwargs...)
+function GtkPopoverMenu(model::GMenu, nested::Bool; kwargs...)
     p = if nested
         G_.PopoverMenu_new_from_model_full(model, PopoverMenuFlags_NESTED)
     else
@@ -148,5 +146,3 @@ function GtkPopoverMenu(model::GMenu, nested::Bool = false; kwargs...)
     GObjects.setproperties!(p; kwargs...)
     p
 end
-
-menu_model(b::Union{GtkMenuButton,GtkPopoverMenu, GtkPopoverMenuBar}, model) = G_.set_menu_model(b, GMenuModel(model))

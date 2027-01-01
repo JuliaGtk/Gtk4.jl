@@ -66,17 +66,14 @@ Related GTK function: [`gtk_widget_is_visible`()]($(gtkdoc_method_url("gtk4","Wi
 """
 isvisible(@nospecialize(w::GtkWidget)) = G_.is_visible(w)
 
-"""
+@doc """
     visible(w::GtkWidget, state::Bool)
 
 Control visibility of `w`. Note that `w` will not be visible unless its parent
 is also visible.
 
 Related GTK function: [`gtk_widget_set_visible`()]($(gtkdoc_method_url("gtk4","Widget","set_visible")))
-"""
-function visible(@nospecialize(w::GtkWidget), state::Bool)
-    G_.set_visible(w,state)
-end
+""" visible
 
 """
     show(w::GtkWidget)
@@ -169,16 +166,13 @@ function monitor(@nospecialize(w::GtkWidget))
     end
 end
 
-"""
+@doc """
     cursor(w::GtkWidget, c)
 
 Sets a cursor `c` when the mouse pointer is over a widget `w`, where `c` can be a `GdkCursor` or a string to specify a name. If `c` is `nothing`, use the default cursor for `w`.
 
 Related GTK functions: [`gtk_widget_set_cursor`()]($(gtkdoc_method_url("gtk4","Widget","set_cursor"))), [`gtk_widget_set_cursor_from_name`()]($(gtkdoc_method_url("gtk4","Widget","set_cursor_from_name")))
-"""
-function cursor(@nospecialize(w::GtkWidget), c::Union{Nothing,GdkCursor})
-    G_.set_cursor(w, c)
-end
+""" cursor(::GtkWidget, ::Any)
 
 function cursor(@nospecialize(w::GtkWidget), n::AbstractString)
     G_.set_cursor_from_name(w, n)
