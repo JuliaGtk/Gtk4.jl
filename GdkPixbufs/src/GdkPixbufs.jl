@@ -36,8 +36,6 @@ import Graphics: width, height
 export GdkPixbuf, GdkPixbufAnimation
 export width, height, slice
 
-const Index{I<:Integer} = Union{I, AbstractVector{I}}
-
 include("gen/gdkpixbuf_consts")
 include("gen/gdkpixbuf_structs")
 
@@ -164,66 +162,17 @@ mutable struct MatrixStrided{T} <: AbstractMatrix{T}
 end
 MatrixStrided(p::Ptr{T}; kwargs...) where {T} = MatrixStrided{T}(p; kwargs...)
 MatrixStrided(::Type{T}; kwargs...) where {T} = MatrixStrided{T}(; kwargs...)
-function getindex(a::MatrixStrided{T}, x::Integer, y::Integer) where T
-    @assert(1 <= minimum(x) && maximum(x) <= width(a), "MatrixStrided: x index must be inbounds")
-    @assert(1 <= minimum(y) && maximum(y) <= height(a), "MatrixStrided: y index must be inbounds")
+@inline function getindex(a::MatrixStrided{T}, x::Int, y::Int) where T
+    @boundscheck checkbounds(a, x, y)
     return GC.@preserve a unsafe_load(a.p + (x - 1) * sizeof(T) + (y - 1) * a.rowstride)
 end
-function getindex(a::MatrixStrided{T}, x::Index, y::Index) where T
-    @assert(1 <= minimum(x) && maximum(x) <= width(a), "MatrixStrided: x index must be inbounds")
-    @assert(1 <= minimum(y) && maximum(y) <= height(a), "MatrixStrided: y index must be inbounds")
-    z = Matrix{T}(undef, length(x), length(y))
-    rs = a.rowstride
-    st = sizeof(T)
-    p = a.p
-    lenx = length(x)
-    GC.@preserve a for zj = 1:length(y)
-        j = (y[zj]-1) * rs
-        for zi = 1:lenx
-            i = (x[zi]-1) * st
-            z[zi, zj] = unsafe_load(p + i + j)
-        end
-    end
-    return z
-end
-function setindex!(a::MatrixStrided{T}, z, x::Integer, y::Integer) where T
-    @assert(1 <= minimum(x) && maximum(x) <= width(a), "MatrixStrided: x index must be inbounds")
-    @assert(1 <= minimum(y) && maximum(y) <= height(a), "MatrixStrided: y index must be inbounds")
+@inline function setindex!(a::MatrixStrided{T}, z, x::Int, y::Int) where T
+    @boundscheck checkbounds(a, x, y)
     GC.@preserve a unsafe_store!(a.p + (x - 1) * sizeof(T) + (y - 1) * a.rowstride, convert(T, z))
     a
 end
-function setindex!(a::MatrixStrided{T}, z, x::Index, y::Index) where T
-    @assert(1 <= minimum(x) && maximum(x) <= width(a), "MatrixStrided: x index must be inbounds")
-    @assert(1 <= minimum(y) && maximum(y) <= height(a), "MatrixStrided: y index must be inbounds")
-    rs = a.rowstride
-    st = sizeof(T)
-    p = a.p
-    lenx = length(x)
-    GC.@preserve a if !isa(z, AbstractMatrix)
-        elem = convert(T, z)::T
-        for zj = 1:length(y)
-            j = (y[zj]-1) * rs + p
-            for zi = 1:lenx
-                i = (x[zi]-1) * st
-                unsafe_store!(j + i, elem)
-            end
-        end
-    else
-        for zj = 1:length(y)
-            j = (y[zj]-1) * rs + p
-            for zi = 1:lenx
-                i = (x[zi]-1) * st
-                elem = convert(T, z[zi, zj])::T
-                unsafe_store!(j + i, elem)
-            end
-        end
-    end
-    a
-end
-Base.fill!(a::MatrixStrided{T}, z) where {T} = setindex!(a, convert(T, z), 1:width(a), 1:height(a))
 width(a::MatrixStrided) = a.width
 height(a::MatrixStrided) = a.height
-size(a::MatrixStrided, i::Integer) = (i == 1 ? width(a) : (i == 2 ? height(a) : 1))
 size(a::MatrixStrided) = (width(a), height(a))
 # next line was causing invalidations
 # convert(::Type{P}, a::MatrixStrided) where {P <: Ptr} = convert(P, a.p)
@@ -252,10 +201,16 @@ function GdkPixbuf(data::AbstractArray, has_alpha = false)
     return GdkPixbufLeaf(pixbuf, true)
 end
 
-slice(img::GdkPixbuf, x, y) = G_.new_subpixbuf(img, first(x)-1, first(y)-1, length(x), length(y))
+const PixelRange = Union{Integer, AbstractUnitRange{<:Integer}}
+function slice(img::GdkPixbuf, x::PixelRange, y::PixelRange)
+    (isempty(x) || isempty(y)) && throw(ArgumentError("a slice of a GdkPixbuf must not be empty"))
+    checkindex(Bool, axes(img, 1), x) && checkindex(Bool, axes(img, 2), y) || throw(BoundsError(img, (x, y)))
+    G_.new_subpixbuf(img, first(x)-1, first(y)-1, length(x), length(y))
+end
 size(a::GdkPixbuf, i::Integer) = (i == 1 ? width(a) : (i == 2 ? height(a) : 1))
 size(a::GdkPixbuf) = (width(a), height(a))
 Base.ndims(::GdkPixbuf) = 2
+Base.axes(a::GdkPixbuf, i::Integer) = Base.OneTo(size(a, i))
 function bstride(img::GdkPixbuf, i)
     if i == 1
         div(G_.get_bits_per_sample(img) * G_.get_n_channels(img) + 7, 8)
@@ -281,8 +236,19 @@ function convert(::Type{MatrixStrided}, img::GdkPixbuf)
         width = width(img), height = height(img),
         rowstride = G_.get_rowstride(img), owner = img)
 end
-getindex(img::GdkPixbuf, x::Index, y::Index) = convert(MatrixStrided, img)[x, y]
-setindex!(img::GdkPixbuf, pix, x::Index, y::Index) = setindex!(convert(MatrixStrided, img), pix, x, y)
+
+const PixelIndex = Union{Integer, AbstractVector{<:Integer}, Colon}
+getindex(img::GdkPixbuf, x::PixelIndex, y::PixelIndex) = convert(MatrixStrided, img)[x, y]
+function setindex!(img::GdkPixbuf, pix::AbstractArray, x::PixelIndex, y::PixelIndex)
+    convert(MatrixStrided, img)[x, y] = pix
+    img
+end
+# A single color is assigned to every pixel in the region.
+function setindex!(img::GdkPixbuf, color, x::PixelIndex, y::PixelIndex)
+    a = convert(MatrixStrided, img)
+    fill!(view(a, x, y), convert(eltype(a), color))
+    img
+end
 Base.fill!(img::GdkPixbuf, pix) = fill!(convert(MatrixStrided, img), pix)
 #TODO: image transformations, rotations, compositing
 # G_.flip -> Base.reverse

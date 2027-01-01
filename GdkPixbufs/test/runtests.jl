@@ -48,6 +48,61 @@ end
     @test b.nbytes == 75
 end
 
+@testset "Indexing" begin
+    RGB = GdkPixbufs.RGB
+    pixels = [RGB(i, j, 0) for i in 1:10, j in 1:8]
+    pb = GdkPixbuf(10, 8, false)
+    pb[:, :] = pixels
+
+    for a in (pb, convert(GdkPixbufs.MatrixStrided, pb))
+        @test a[2, 3] == RGB(2, 3, 0)
+        @test a[end, end] == a[10, 8] == RGB(10, 8, 0)
+        @test a[begin, begin] == RGB(1, 1, 0)
+        @test a[:, :] == pixels
+        for I in ((2:4, 3:5), (1:3, 2), (4, :), (:, 8), (10:-3:1, [1, 8]), (1:0, 1:2), (Int32(3), 0x04))
+            @test a[I...] == pixels[I...]
+        end
+        for I in ((0, 1), (11, 1), (1, 0), (1, 9), (0:2, 1), (1:2, 7:9), (11, :))
+            @test_throws BoundsError a[I...]
+            @test_throws BoundsError a[I...] = pixels[1, 1]
+        end
+    end
+
+    color = RGB(1, 2, 3)
+    pb[2:3, end] = color
+    pixels[2:3, end] .= Ref(color)
+    pb[1, :] = colorant"red"
+    pixels[1, :] .= Ref(RGB(0xff, 0, 0))
+    pb[5:6, 5:6] = fill(color, 2, 2)
+    pixels[5:6, 5:6] = fill(color, 2, 2)
+    pb[:, 7] = pixels[:, 1]
+    pixels[:, 7] = pixels[:, 1]
+    @test pb[:, :] == pixels
+    @test_throws DimensionMismatch pb[1:3, 1:3] = fill(color, 2, 2)
+end
+
+@testset "slice" begin
+    RGB = GdkPixbufs.RGB
+    pixels = [RGB(i, j, 0) for i in 1:10, j in 1:8]
+    pb = GdkPixbuf(10, 8, false)
+    pb[:, :] = pixels
+
+    sub = slice(pb, 3:10, 2:4)
+    @test size(sub) == (8, 3)
+    @test sub[:, :] == pixels[3:10, 2:4]
+    @test size(slice(pb, 5, 1:3)) == (1, 3)
+
+    # the pixels are shared
+    sub[1, 1] = RGB(0xff, 0, 0)
+    @test pb[3, 2] == RGB(0xff, 0, 0)
+
+    for I in ((3:11, 1:2), (0:2, 1:2), (1:2, 8:9), (11, 1))
+        @test_throws BoundsError slice(pb, I...)
+    end
+    @test_throws ArgumentError slice(pb, 1:0, 1:2)
+    @test_throws MethodError slice(pb, 1:2:5, 1:2)
+end
+
 const nfreed = Ref(0)
 count_freed(::Ptr{Cvoid}, ::Ptr{Cvoid}) = (nfreed[] += 1; nothing)
 
