@@ -63,7 +63,7 @@ end
 let skiplist = [:length, :size, # extend or shadow Base functions with a different meaning
             :set_fields, # `get_set_fields` is a getter, but this name reads like a setter
             :family_static, :features_static, :variations_static, # C keeps a pointer to the string, which Julia may free
-            :lines, :lines_readonly, # elements of the returned list can't be accessed
+            :lines, :lines_readonly, # elements of the returned list can't be accessed; `lines` is defined below
             :log_attrs, :log_attrs_readonly] # the C struct uses bitfields, which _PangoLogAttr doesn't match
     for func in filter(x->startswith(string(x),"get_"),Base.names(G_,all=true))
         ms=methods(getfield(Pango.G_,func))
@@ -105,12 +105,16 @@ getindex(fm::PangoFontMap, i::Integer) = getindex(GListModel(fm),i)
 iterate(fm::PangoFontMap, i=0) = iterate(GListModel(fm), i)
 eltype(::Type{<:PangoFontMap}) = PangoFontFamily
 Base.keys(fm::PangoFontMap) = 1:length(fm)
+Base.firstindex(fm::PangoFontMap) = 1
+Base.lastindex(fm::PangoFontMap) = length(fm)
 
 length(ff::PangoFontFamily) = length(GListModel(ff))
 getindex(ff::PangoFontFamily, i::Integer) = getindex(GListModel(ff),i)
 iterate(ff::PangoFontFamily, i=0) = iterate(GListModel(ff), i)
 eltype(::Type{<:PangoFontFamily}) = PangoFontFace
 Base.keys(ff::PangoFontFamily) = 1:length(ff)
+Base.firstindex(ff::PangoFontFamily) = 1
+Base.lastindex(ff::PangoFontFamily) = length(ff)
 
 PangoFontDescription(s::AbstractString) = G_.font_description_from_string(s)
 Base.show(io::IO, pfd::PangoFontDescription) = print(io, "PangoFontDescription(\"" * G_.to_string(pfd) * "\")")
@@ -190,6 +194,65 @@ If the transformation or target surface of `cr` was changed after `layout` was c
 it, call `Pango.G_.update_layout(cr, layout)` before drawing.
 """
 show_layout(cr::cairoContext, layout::PangoLayout) = G_.show_layout(cr, layout)
+
+const LayoutLineInfo = @NamedTuple{line::PangoLayoutLine, baseline::Int32, ink::_PangoRectangle, logical::_PangoRectangle}
+const LayoutRunInfo = @NamedTuple{run::PangoGlyphItem, baseline::Int32, ink::_PangoRectangle, logical::_PangoRectangle}
+
+"""
+    Pango.lines(layout::PangoLayout)
+
+Return a `Vector` with one named tuple `(; line, baseline, ink, logical)` for each line of
+`layout`, from top to bottom:
+
+- `line`: the `PangoLayoutLine`
+- `baseline`: the vertical position of the baseline
+- `ink`, `logical`: the ink and logical extents, with fields `x`, `y`, `width` and `height`
+
+Positions are relative to the top-left corner of the layout and are in Pango units, which are
+1/1024 of a device unit. A layout with no text has one empty line.
+
+The result describes `layout` at the time of the call. It remains safe to use if `layout` is
+later changed or freed, but Pango functions that measure or draw a line do not work on a
+`line` that is no longer part of a layout.
+
+See also [`Pango.runs`](@ref).
+"""
+function lines(layout::PangoLayout)
+    result = LayoutLineInfo[]
+    iter = G_.get_iter(layout)
+    while true
+        # the iterator's line belongs to the layout, so take a reference
+        line = GObjects.owned_value(G_.get_line_readonly(iter)::PangoLayoutLine)
+        ink, logical = G_.get_line_extents(iter)
+        push!(result, (; line, baseline = G_.get_baseline(iter), ink, logical))
+        G_.next_line(iter) || return result
+    end
+end
+
+"""
+    Pango.runs(layout::PangoLayout)
+
+Return a `Vector` with one named tuple `(; run, baseline, ink, logical)` for each run of
+`layout`, in visual order. A run is a piece of a line with a single font, direction and set of
+attributes. Empty lines have no runs.
+
+`run` is a `PangoGlyphItem`, which holds the font and the positioned glyphs. It is a copy, so
+it remains valid if `layout` is later changed or freed. The other fields are as in
+[`Pango.lines`](@ref).
+"""
+function runs(layout::PangoLayout)
+    result = LayoutRunInfo[]
+    iter = G_.get_iter(layout)
+    while true
+        run = G_.get_run_readonly(iter)
+        # the iterator stops at the end of each line, where there is no run
+        if run !== nothing
+            ink, logical = G_.get_run_extents(iter)
+            push!(result, (; run = GObjects.owned_value(run), baseline = G_.get_run_baseline(iter), ink, logical))
+        end
+        G_.next_run(iter) || return result
+    end
+end
 
 PangoContext(fm::PangoFontMap) = G_.create_context(fm)
 getindex(pc::PangoContext, fd::PangoFontDescription) = G_.load_font(pc, fd)

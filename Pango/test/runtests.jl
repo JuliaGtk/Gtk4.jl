@@ -87,6 +87,58 @@ end
     ccall((:cairo_surface_destroy, libcairo), Cvoid, (Ptr{Cvoid},), surf)
 end
 
+@testset "lines and runs" begin
+    l = PangoLayout(PangoContext(Pango.default_font_map()))
+    @test length(Pango.lines(l)) == 1
+    @test isempty(Pango.runs(l))
+
+    # the blank line has no runs
+    str = "first\n\nthird"
+    Pango.text(l, str)
+    lines = Pango.lines(l)
+    runs = Pango.runs(l)
+    @test isconcretetype(eltype(lines))
+    @test isconcretetype(eltype(runs))
+    @test length(lines) == Pango.line_count(l) == 3
+    @test length(runs) == 2
+
+    width, height = size(l)
+    @test sum(x -> x.logical.height, lines) == height
+    @test maximum(x -> x.logical.width, lines) == width
+    @test lines[1].baseline == Pango.baseline(l)
+    @test issorted([x.baseline for x in lines])
+    @test [r.baseline for r in runs] == [lines[1].baseline, lines[3].baseline]
+    @test [r.logical.width for r in runs] == [lines[1].logical.width, lines[3].logical.width]
+    @test all(x -> x.logical.y <= x.baseline <= x.logical.y + x.logical.height, lines)
+    @test all(r -> r.ink.width > 0, runs)
+
+    line_range(x) = (s = unsafe_load(x.line.handle); (s.start_index, s.length))
+    run_text(r) = (i = unsafe_load(unsafe_load(r.run.handle).item); str[i.offset+1:i.offset+i.length])
+    @test line_range.(lines) == [(0, 5), (6, 0), (7, 5)]
+    @test run_text.(runs) == ["first", "third"]
+
+    # results outlive the text they came from, and the layout
+    Pango.text(l, "something else")
+    @test line_range.(lines) == [(0, 5), (6, 0), (7, 5)]
+    @test run_text.(runs) == ["first", "third"]
+    function from_temporary_layout()
+        tmp = PangoLayout(PangoContext(Pango.default_font_map()))
+        Pango.text(tmp, str)
+        Pango.lines(tmp), Pango.runs(tmp)
+    end
+    lines, runs = from_temporary_layout()
+    GC.gc(); GC.gc()
+    @test line_range.(lines) == [(0, 5), (6, 0), (7, 5)]
+    @test run_text.(runs) == ["first", "third"]
+
+    Pango.markup(l, "plain <span size='xx-large'>large</span>")
+    @test length(Pango.lines(l)) == 1
+    runs = Pango.runs(l)
+    @test length(runs) == 2
+    @test runs[1].logical.height < runs[2].logical.height
+    @test runs[2].logical.x == runs[1].logical.x + runs[1].logical.width
+end
+
 @testset "font description" begin
     fd2 = PangoFontDescription("Sans")
     show(IOBuffer(), fd2)
@@ -139,7 +191,7 @@ end
 
 @testset "accessors" begin
     for name in (:set_fields, :family_static, :features_static, :variations_static,
-                 :lines, :lines_readonly, :log_attrs, :log_attrs_readonly)
+                 :lines_readonly, :log_attrs, :log_attrs_readonly)
         @test !isdefined(Pango, name)
     end
     @test !hasmethod(length, Tuple{PangoLayoutLine})
@@ -165,6 +217,14 @@ end
     end
 
     if length(fm)>0
+        @test fm[begin] === fm[1]
+        @test fm[end] === fm[length(fm)]
+        fam=fm[1]
+        if length(fam)>0
+            @test fam[begin] === fam[1]
+            @test fam[end] === fam[length(fam)]
+        end
+
         l=length(fm[1])
         i=0
         for face in fm[1]
