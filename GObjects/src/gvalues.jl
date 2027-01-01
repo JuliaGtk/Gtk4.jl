@@ -299,6 +299,11 @@ function owned_value(x::GVariant)
     end
 end
 
+### GList support for GVariant: an extracted element holds its own reference
+ref_to(::Type{GVariant}, x) = ccall((:g_variant_ref_sink, libglib), Ptr{GVariant}, (Ptr{GVariant},), x)
+deref_to(::Type{GVariant}, x::Ptr) = owned_value(GVariant(convert(Ptr{GVariant}, x)))
+free_element(::Type{GVariant}, x::Ptr) = ccall((:g_variant_unref, libglib), Nothing, (Ptr{GVariant},), x)
+
 is_null_wrapper(val) = (val isa GBoxed || val isa GObject || val isa GVariant) && val.handle == C_NULL
 
 """

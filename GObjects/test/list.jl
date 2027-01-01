@@ -241,6 +241,44 @@ empty!(g)
 
 end
 
+@testset "boxed types and variants" begin
+
+for list in (GList(GObjects.GDateTime), GSList(GObjects.GDateTime))
+    push!(list, GObjects.G_.DateTime_new_from_unix_utc(0))
+    push!(list, GObjects.G_.DateTime_new_from_unix_utc(7))
+    GC.gc()
+    last = list[2]
+    @test [GObjects.G_.to_unix(x) for x in list] == [0, 7]
+    empty!(list)
+    @test isempty(list)
+    @test GObjects.G_.to_unix(last) == 7
+end
+
+for list in (GList(GObjects.GVariant), GSList(GObjects.GVariant))
+    push!(list, GObjects.GVariant(3))
+    push!(list, GObjects.GVariant("a"))
+    GC.gc()
+    last = list[2]
+    @test list[1][Int] == 3
+    empty!(list)
+    @test isempty(list)
+    @test last[String] == "a"
+end
+
+end
+
+@testset "Julia objects" begin
+
+for list in (GList(Vector{Int}), GSList(Vector{Int}))
+    push!(list, [1, 2])
+    GC.gc()
+    @test list[1] == [1, 2]
+    empty!(list)
+    @test isempty(list)
+end
+
+end
+
 @testset "pointers" begin
 
 g = GList(Ptr{Int64})

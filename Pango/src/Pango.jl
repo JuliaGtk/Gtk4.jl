@@ -66,7 +66,7 @@ end
 let skiplist = [:length, :size, # extend or shadow Base functions with a different meaning
             :set_fields, # `get_set_fields` is a getter, but this name reads like a setter
             :family_static, :features_static, :variations_static, # C keeps a pointer to the string, which Julia may free
-            :lines, :lines_readonly] # elements of the returned list can't be accessed; `lines` is defined below
+            :lines, :lines_readonly] # the returned list borrows from the layout; `lines` is defined below
     for func in filter(x->startswith(string(x),"get_"),Base.names(G_,all=true))
         ms=methods(getfield(Pango.G_,func))
         v=Symbol(string(func)[5:end])
@@ -100,6 +100,14 @@ function __init__()
     gtype_wrapper_cache_init()
     gboxed_cache_init()
 end
+
+# free elements of lists returned by Pango
+GObjects.free_element(::Type{_PangoAttribute}, x::Ptr) =
+    ccall(("pango_attribute_destroy", libpango), Nothing, (Ptr{_PangoAttribute},), x)
+GObjects.free_element(::Type{_PangoItem}, x::Ptr) =
+    ccall(("pango_item_free", libpango), Nothing, (Ptr{_PangoItem},), x)
+GObjects.free_element(::Type{_PangoGlyphItem}, x::Ptr) =
+    ccall(("pango_glyph_item_free", libpango), Nothing, (Ptr{_PangoGlyphItem},), x)
 
 default_font_map() = G_.font_map_get_default()
 length(fm::PangoFontMap) = length(GListModel(fm))

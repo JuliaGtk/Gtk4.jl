@@ -356,6 +356,15 @@ ref_to(::Type{T}, x) where {T <: GObject} = gobject_ref(unsafe_convert(Ptr{GObje
 deref_to(::Type{T}, x::Ptr) where {T <: GObject} = convert(T, x)
 #empty!(li::Ptr{_LList{Ptr{T}}}) where {T <: GObject} = gc_unref(unsafe_load(li).data)
 
+free_element(::Type{T}, x::Ptr) where {T <: GObject} = nothing
+
+### GList support for GBoxed: an extracted element is a copy, so it can outlive the list
+ref_to(::Type{T}, x) where {T <: GBoxed} = convert(Ptr{T}, glib_ref(x))
+deref_to(::Type{T}, x::Ptr) where {T <: GBoxed} =
+    T(convert(Ptr{T}, ccall((:g_boxed_copy, libgobject), Ptr{Nothing}, (GType, Ptr{Nothing}), g_type(T), x)), true)
+free_element(::Type{T}, x::Ptr) where {T <: GBoxed} =
+    ccall((:g_boxed_free, libgobject), Nothing, (GType, Ptr{Nothing}), g_type(T), x)
+
 ### Garbage collection [prevention]
 const gc_preserve = IdDict{Any, Any}() # reference counted closures
 const gc_preserve_lock = Threads.SpinLock()

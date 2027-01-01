@@ -16,6 +16,9 @@ pb[1:3,1:3]=x
 @test pb[3,1] == GdkPixbufs.RGB(0xff,0xff,0xff)
 @test pb[4,1] != GdkPixbufs.RGB(0xff,0xff,0xff)
 
+formats = GdkPixbufs.G_.get_formats()
+@test "png" in [unsafe_string(f.name) for f in formats]
+
 pb[1,1]=colorant"blue"
 @test pb[1,1] == GdkPixbufs.RGB(0,0,0xff)
 

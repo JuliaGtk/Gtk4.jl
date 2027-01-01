@@ -139,6 +139,25 @@ end
     @test runs[2].logical.x == runs[1].logical.x + runs[1].logical.width
 end
 
+@testset "lists of structs" begin
+    l = PangoLayout(PangoContext(Pango.default_font_map()))
+    Pango.markup(l, "<b>bold</b> and <i>italic</i>")
+    attrs = Pango.G_.get_attributes(Pango.attributes(l))
+    @test [(Int(a.start_index), Int(a.end_index)) for a in attrs] == [(0, 4), (9, 15)]
+    @test attrs[2].start_index == 9
+    @test_throws BoundsError attrs[3]
+    empty!(attrs)
+    @test isempty(attrs)
+
+    Pango.text(l, "one\ntwo")
+    @test [(Int(x.start_index), Int(x.length)) for x in Pango.G_.get_lines_readonly(l)] == [(0, 3), (4, 3)]
+
+    items = Pango.G_.itemize(Pango.context(l), "abc", 0, 3, PangoAttrList(), nothing)
+    @test sum(x -> x.length, items) == 3
+    empty!(items)
+    @test isempty(items)
+end
+
 @testset "bitfield structs" begin
     # sizes of the C structs
     @test sizeof(Pango._PangoGlyphVisAttr) == 4

@@ -42,12 +42,18 @@ const  LList{L <: _LList} = Union{Ptr{L}, GList{L}}
 _listdatatype(::Type{_LList{T}}) where {T} = T
 _listdatatype(::Type{L}) where {L <: _LList} = _listdatatype(supertype(L))
 deref(item::Ptr{L}) where {L <: _LList} = deref_to(L, unsafe_load(item).data) # extract something from the glist (automatically determine type)
-deref_to(::Type{T}, x::Ptr) where {T} = unsafe_pointer_to_objref(x)::T # helper for extracting something from the glist (to type T)
+# helper for extracting something from the glist (to type T)
+# An element is a pointer to a C struct if T is a plain struct, and otherwise to a Julia object stored by `ref_to`
+deref_to(::Type{T}, x::Ptr) where {T} = isbitstype(T) ? unsafe_load(convert(Ptr{T}, x)) : unsafe_pointer_to_objref(x)::T
 deref_to(::Type{L}, x::Ptr) where {L <: _LList} = convert(eltype(L), deref_to(_listdatatype(L), x))
 ref_to(::Type{T}, x) where {T} = gc_ref(x) # create a reference to something for putting in the glist
 ref_to(::Type{L}, x) where {L <: _LList} = ref_to(_listdatatype(L), x)
-empty!(li::Ptr{_LList}) = gc_unref(deref(li)) # delete an item in a glist
+empty!(li::Ptr{_LList{T}}) where {T} = free_element(T, unsafe_load(convert(Ptr{_GSList{T}}, li)).data) # delete an item in a glist
 empty!(li::Ptr{L}) where {L <: _LList} = empty!(convert(Ptr{supertype(L)}, li))
+
+# Free the data of an item in a list that owns its elements. A method is needed for each C struct
+# type, because the function that frees it can't be determined from T. Without one the element leaks.
+free_element(::Type{T}, x::Ptr) where {T} = isbitstype(T) ? nothing : gc_unref(deref_to(T, x))
 
 ## Standard Iteration protocol
 start_(list::LList{L}) where {L<: _LList} = unsafe_convert(Ptr{L}, list)

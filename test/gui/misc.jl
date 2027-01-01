@@ -309,3 +309,13 @@ end
     # names defined by both Gtk4 and Pango refer to the Gtk4 type
     @test Gtk4.G_.Gravity === Gtk4.Gravity
 end
+
+@testset "lists of boxed types" begin
+    sizes = Gtk4.G_.paper_size_get_paper_sizes(false)
+    size = sizes[1]
+    @test size isa GtkPaperSize
+    @test "iso_a4" in [Gtk4.G_.get_name(s) for s in sizes]
+    empty!(sizes)
+    @test isempty(sizes)
+    @test Gtk4.G_.get_name(size) isa String
+end
