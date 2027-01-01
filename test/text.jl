@@ -1,4 +1,4 @@
-using Test, Gtk4
+using Test, Gtk4, ColorTypes, FixedPointNumbers
 
 @testset "text" begin
 
@@ -9,6 +9,15 @@ using Test, Gtk4
     @test Gtk4.G_.get_char(it) === 'a'
     @test Gtk4.G_.forward_find_char(it, c -> c == 'λ', nothing)
     @test Gtk4.G_.get_char(it) === 'λ'
+end
+
+@testset "paintable" begin
+    b = GtkTextBuffer()
+    b.text = "abc"
+    texture = GdkMemoryTexture(fill(RGB{N0f8}(1, 0, 0), 4, 4))
+    Gtk4.G_.insert_paintable(b, Gtk4.GtkTextIter(b, 2), GdkPaintable(texture))
+    @test Gtk4.GtkTextIter(b, 1).paintable === nothing
+    @test Gtk4.GtkTextIter(b, 2).paintable === texture
 end
 
 @testset "GtkTextIter" begin

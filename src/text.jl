@@ -113,8 +113,8 @@ function getproperty(text::TI, key::Symbol)
         G_.is_start(text)
     elseif key === :char
         convert(Char, ccall((:gtk_text_iter_get_char, libgtk4), UInt32, (Ptr{_GtkTextIter},), text))
-    elseif key === :pixbuf
-        convert(GdkPixbuf, ccall((:gtk_text_iter_get_char, libgtk4), Ptr{GdkPixbuf}, (Ptr{_GtkTextIter},), text))
+    elseif key === :paintable
+        G_.get_paintable(text)
     else
         @warn "_GtkTextIter doesn't have attribute with key $key"
         false
