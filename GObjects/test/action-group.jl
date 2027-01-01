@@ -328,6 +328,29 @@ end
     @test count[] == 1
 end
 
+@testset "signal_connect keeps user_data alive" begin
+    a = GSimpleAction("a")
+    received = Ref("")
+    on_enabled(::Ptr, ::Ptr, user_data) = (received[] = user_data.name; nothing)
+    @noinline connect(cb, a) = signal_connect(cb, a, "notify::enabled", Nothing, (Ptr{GParamSpec},);
+                                              user_data = GSimpleAction("other"))
+    connect(on_enabled, a)
+    for _ in 1:3
+        GC.gc()
+        GObjects.run_delayed_finalizers()
+    end
+    a.enabled = false
+    @test received[] == "other"
+
+    # pointers are passed through unchanged
+    pointer_received = Ref(C_NULL)
+    on_pointer(::Ptr, ::Ptr, user_data) = (pointer_received[] = user_data; nothing)
+    b = GSimpleAction("b")
+    signal_connect(on_pointer, a, "notify::enabled", Nothing, (Ptr{GParamSpec},); user_data = Ptr{Cvoid}(b.handle))
+    a.enabled = true
+    @test pointer_received[] == Ptr{Cvoid}(b.handle)
+end
+
 @testset "signal_connect with an interface" begin
     a = GSimpleAction("a")
     received = Ref{Any}(nothing)

@@ -26,7 +26,9 @@ The five-argument form calls `callback` directly with the C argument types liste
 takes more care to set up but performs better, and it supports signals and argument
 types that the conversion machinery does not. `callback` is called with a pointer to
 `object`, the signal's own parameters, and `user_data`. If `user_data` is an interface
-wrapper, such as `GAction(object)`, `callback` gets the object it wraps instead.
+wrapper, such as `GAction(object)`, `callback` gets the object it wraps instead. The handler
+keeps `callback` and `user_data` alive while it is connected, except that a `user_data` which
+is `object` itself does not keep `object` alive.
 
 In both forms `after` can also be given as the next positional argument, followed in
 the five-argument form by `user_data`.
@@ -66,22 +68,26 @@ function check_handler_id(id::Culong, sig)
     id
 end
 
-# The callback and user data of one connected handler, passed to GLib as its user data.
+# The callback and user data of one connected handler, passed to GLib as its user data. It is
+# preserved while the handler is connected, and so is everything it refers to.
 mutable struct SignalData{F, T}
     callback::F
-    # A GObject is stored as a pointer to its wrapper: referring to it directly would keep it
-    # alive for as long as the handler is connected.
     user_data::T
 end
 
-signal_user_data(data::SignalData) = data.user_data
-signal_user_data(data::SignalData{F, Ptr{T}}) where {F, T <: GObject} =
-    unsafe_pointer_to_objref(data.user_data)::T
+# User data that is the emitting object itself. It is stored as a pointer to the wrapper, since
+# a reference would keep the object, and therefore the handler, alive forever.
+struct EmitterData{T <: GObject}
+    wrapper::Ptr{Nothing}
+end
+
+signal_user_data(user_data) = user_data
+signal_user_data(user_data::EmitterData{T}) where T = unsafe_pointer_to_objref(user_data.wrapper)::T
 
 # `args` are the C callback's arguments, the last of which is the SignalData.
 function signal_trampoline(args::Vararg{Any, N}) where N
     data = args[N]::SignalData
-    data.callback(Base.front(args)..., signal_user_data(data))
+    data.callback(Base.front(args)..., signal_user_data(data.user_data))
 end
 
 # The function pointer is for a global function because closure cfunctions, made with
@@ -97,9 +103,9 @@ function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::Ab
         return signal_connect_generic(cb, w, sig, RT, param_types, after, wrapped_object(user_data))
     end
     name = check_signal_name(w, String(sig))
-    data = if user_data isa GObject
-        gobject = gobject_ref(user_data)
-        SignalData(cb, Ptr{typeof(gobject)}(pointer_from_objref(gobject)))
+    data = if user_data === w
+        emitter = gobject_ref(w)
+        SignalData(cb, EmitterData{typeof(emitter)}(pointer_from_objref(emitter)))
     else
         SignalData(cb, user_data)
     end

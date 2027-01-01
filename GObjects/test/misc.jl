@@ -133,3 +133,17 @@ end
         GObjects.release_thread[] = saved
     end
 end
+
+@testset "an object that is its own user_data can be collected" begin
+    before = length(GObjects.gc_preserve_glib)
+    on_enabled(::Ptr, ::Ptr, user_data) = nothing
+    @noinline connect(cb) = for _ in 1:100
+        signal_connect(cb, GSimpleAction("self"), "notify::enabled", Nothing, (Ptr{GObjects.GParamSpec},))
+    end
+    connect(on_enabled)
+    for _ in 1:3
+        GC.gc()
+        GObjects.run_delayed_finalizers()
+    end
+    @test length(GObjects.gc_preserve_glib) <= before + 10
+end
