@@ -60,14 +60,6 @@ end
 
 Maybe(T) = Union{T,Nothing}
 
-cfunction_(@nospecialize(f), r, a::Tuple) = cfunction_(f, r, Tuple{a...})
-
-@generated function cfunction_(f, R::Type{rt}, A::Type{at}) where {rt, at<:Tuple}
-    quote
-        @cfunction($(Expr(:$,:f)), $rt, ($(at.parameters...),))
-    end
-end
-
 # local function, handles Symbol and makes UTF8-strings easier
 const AbstractStringLike = Union{AbstractString, Symbol}
 bytestring(s) = String(s)

@@ -317,6 +317,17 @@ end
     @test length(Set{GObject}([a, ia, b])) == 2
 end
 
+@testset "signal_connect keeps a closure alive" begin
+    a = GSimpleAction("a")
+    count = Ref(0)
+    @noinline connect(a, count) = signal_connect((args...) -> (count[] += 1; nothing), a, "notify::enabled",
+                                                 Nothing, (Ptr{GParamSpec},))
+    connect(a, count)
+    GC.gc()
+    a.enabled = false
+    @test count[] == 1
+end
+
 @testset "signal_connect with an interface" begin
     a = GSimpleAction("a")
     received = Ref{Any}(nothing)

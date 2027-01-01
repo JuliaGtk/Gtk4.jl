@@ -66,6 +66,30 @@ function check_handler_id(id::Culong, sig)
     id
 end
 
+# The callback and user data of one connected handler, passed to GLib as its user data.
+mutable struct SignalData{F, T}
+    callback::F
+    # A GObject is stored as a pointer to its wrapper: referring to it directly would keep it
+    # alive for as long as the handler is connected.
+    user_data::T
+end
+
+signal_user_data(data::SignalData) = data.user_data
+signal_user_data(data::SignalData{F, Ptr{T}}) where {F, T <: GObject} =
+    unsafe_pointer_to_objref(data.user_data)::T
+
+# `args` are the C callback's arguments, the last of which is the SignalData.
+function signal_trampoline(args::Vararg{Any, N}) where N
+    data = args[N]::SignalData
+    data.callback(Base.front(args)..., signal_user_data(data))
+end
+
+# The function pointer is for a global function because closure cfunctions, made with
+# `@cfunction(\$f, ...)`, are not supported on all platforms.
+@generated function signal_cfunction(::Type{D}, ::Type{rt}, ::Type{at}) where {D, rt, at<:Tuple}
+    :(@cfunction(signal_trampoline, $rt, ($(at.parameters...), Ref{$D})))
+end
+
 function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::AbstractStringLike,
         ::Type{RT}, param_types::Tuple, after::Bool = false, user_data::CT = w) where {CT, RT}
     # Unlike the object it wraps, an interface wrapper is immutable, so GLib can't refer to it.
@@ -73,8 +97,14 @@ function signal_connect_generic(@nospecialize(cb::Function), w::GObject, sig::Ab
         return signal_connect_generic(cb, w, sig, RT, param_types, after, wrapped_object(user_data))
     end
     name = check_signal_name(w, String(sig))
-    callback = cfunction_(cb, RT, tuple(Ptr{GObject}, param_types..., Ref{CT}))
-    ref, deref = gc_ref_closure(user_data)
+    data = if user_data isa GObject
+        gobject = gobject_ref(user_data)
+        SignalData(cb, Ptr{typeof(gobject)}(pointer_from_objref(gobject)))
+    else
+        SignalData(cb, user_data)
+    end
+    callback = signal_cfunction(typeof(data), RT, Tuple{Ptr{GObject}, param_types...})
+    ref, deref = gc_ref_closure(data)
     id = ccall((:g_signal_connect_data, libgobject), Culong,
                  (Ptr{GObject}, Ptr{UInt8}, Ptr{Nothing}, Ptr{Nothing}, Ptr{Nothing}, GEnum),
                  w,
