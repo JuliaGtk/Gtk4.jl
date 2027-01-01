@@ -4,6 +4,9 @@ GI.prepend_search_path("/usr/lib64/girepository-1.0")
 gtk_prefix = get(ENV, "GTK_PREFIX", "/usr")
 GI.prepend_search_path("$gtk_prefix/lib64/girepository-1.0")
 
+# GTK has a different enum with the same name
+GI.enum_type_names[(:Pango,:WrapMode)] = :(Pango.WrapMode)
+
 path="../src/gen"
 
 ns = GINamespace(:Gtk,"4.0")

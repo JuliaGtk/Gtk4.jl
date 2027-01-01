@@ -319,3 +319,19 @@ end
     @test isempty(sizes)
     @test Gtk4.G_.get_name(size) isa String
 end
+
+@testset "wrap mode" begin
+    # GtkTextView uses GTK's own WrapMode, the others use Pango's
+    label = GtkLabel("text")
+    @test Gtk4.wrap_mode(label) === Gtk4.Pango.WrapMode_WORD
+    for w in (label, GtkInscription("text"))
+        for mode in (Gtk4.Pango.WrapMode_CHAR, Gtk4.Pango.WrapMode_WORD_CHAR)
+            Gtk4.wrap_mode(w, mode)
+            @test Gtk4.wrap_mode(w) === mode
+            @test w.wrap_mode === mode
+        end
+    end
+    tv = GtkTextView()
+    Gtk4.wrap_mode(tv, Gtk4.WrapMode_WORD)
+    @test Gtk4.wrap_mode(tv) === Gtk4.WrapMode_WORD
+end

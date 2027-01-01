@@ -531,9 +531,19 @@ function enum_ccall_type(interf_info::GIEnumOrFlags)
     (isa(t, Type) && t <: Integer) ? Symbol(t) : Symbol(UInt32)
 end
 
+# Enum and flags types are referred to by their unqualified names. If a type in another namespace
+# has the same name as one in the library being generated, set an entry here to refer to it by a
+# different expression, for example `enum_type_names[(:Pango, :WrapMode)] = :(Pango.WrapMode)`.
+const enum_type_names = Dict{Tuple{Symbol,Symbol},Any}()
+
+function enum_type_name(info::GIEnumOrFlags)
+    name = get_name(info)
+    get(enum_type_names, (Symbol(get_namespace(info)), name), name)
+end
+
 function extract_type(typeinfo::GITypeInfo,basetype::Type{T}) where {T<:CEnum.Cenum}
     interf_info = get_interface(typeinfo)
-    name = get_name(interf_info)
+    name = enum_type_name(interf_info)
     TypeDesc{Type{CEnum.Cenum}}(CEnum.Cenum, :Any, name, enum_ccall_type(interf_info))
 end
 
@@ -543,7 +553,7 @@ end
 
 function extract_type(typeinfo::GITypeInfo,basetype::Type{T}) where {T<:BitFlags.BitFlag}
     interf_info = get_interface(typeinfo)
-    name = get_name(interf_info)
+    name = enum_type_name(interf_info)
     TypeDesc{Type{BitFlags.BitFlag}}(BitFlags.BitFlag, :Any, name, Symbol(UInt32))
 end
 

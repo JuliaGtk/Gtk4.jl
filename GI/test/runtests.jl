@@ -44,6 +44,16 @@ ex = string(GI.create_method(ns[:unichar_toupper]))
 
 end
 
+@testset "Enum type names" begin
+
+ns=GI.GINamespace(:GLib,"2.0")
+@test occursin("UnicodeType(ret)", string(GI.create_method(ns[:unichar_type])))
+GI.enum_type_names[(:GLib,:UnicodeType)] = :(Other.UnicodeType)
+@test occursin("Other.UnicodeType(ret)", string(GI.create_method(ns[:unichar_type])))
+delete!(GI.enum_type_names, (:GLib,:UnicodeType))
+
+end
+
 @testset "Caller-allocated arrays" begin
 
 ns=GI.GINamespace(:Gio,"2.0")
