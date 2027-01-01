@@ -47,9 +47,10 @@ using GObjects: check_err, convert_if_not_null, err_buf, GError, Maybe, nothing_
     string_or_nothing
 const GLib = GObjects
 using ..Pango
-using ..Pango: Alignment, AttrType, BaselineShift, CoverageLevel, Direction, EllipsizeMode, FontScale, Gravity, GravityHint, LayoutDeserializeError, Overline, RenderPart, Script, Stretch, Style, TabAlign, TextTransform, Underline, Variant, Weight, WrapMode, FontMask, LayoutDeserializeFlags, LayoutSerializeFlags, ShapeFlags, ShowFlags
 using ..Pango: libpango, libpangocairo
 using ..Pango.Cairo
+
+GObjects.import_enum_types(@__MODULE__, Pango, Pango.Cairo)
 
 include("gen/pango_methods")
 include("gen/pango_functions")

@@ -298,3 +298,14 @@ end
     @test GLib.is_thread_bound(GtkCanvas())
     @test !GLib.is_thread_bound(GSimpleAction("unbound"))
 end
+
+@testset "enum types from Pango" begin
+    for w in (GtkLabel("a"), GtkProgressBar())
+        @test Gtk4.ellipsize(w) === Pango.EllipsizeMode_NONE
+        Gtk4.ellipsize(w, Pango.EllipsizeMode_END)
+        @test Gtk4.ellipsize(w) === Pango.EllipsizeMode_END
+    end
+    @test Gtk4.G_.Direction === Pango.Direction
+    # names defined by both Gtk4 and Pango refer to the Gtk4 type
+    @test Gtk4.G_.Gravity === Gtk4.Gravity
+end

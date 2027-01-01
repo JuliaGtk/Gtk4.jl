@@ -159,6 +159,27 @@ end
     c[fd2]
 end
 
+@testset "font description fields" begin
+    for (f, unset, value) in ((Pango.style, Pango.Style_NORMAL, Pango.Style_ITALIC),
+                              (Pango.variant, Pango.Variant_NORMAL, Pango.Variant_SMALL_CAPS),
+                              (Pango.weight, Pango.Weight_NORMAL, Pango.Weight_BOLD),
+                              (Pango.stretch, Pango.Stretch_NORMAL, Pango.Stretch_CONDENSED),
+                              (Pango.width, Pango.Width_NORMAL, Pango.Width_EXPANDED),
+                              (Pango.gravity, Pango.Gravity_SOUTH, Pango.Gravity_EAST),
+                              (Pango.color, Pango.FontColor_DONT_CARE, Pango.FontColor_REQUIRED))
+        fd = PangoFontDescription("Sans")
+        @test f(fd) === unset
+        f(fd, value)
+        @test f(fd) === value
+    end
+end
+
+@testset "enum and flags types in G_" begin
+    @test Pango.G_.FontColor === Pango.FontColor
+    @test Pango.G_.RenderComponent === Pango.RenderComponent
+    @test Pango.G_.FontType === Pango.Cairo.FontType
+end
+
 @testset "font description equality" begin
     a = PangoFontDescription("Sans Bold 12")
     b = PangoFontDescription("sans bold 12")

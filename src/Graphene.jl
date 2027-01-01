@@ -21,10 +21,13 @@ export _GrapheneRect, _GraphenePoint, _GrapheneMatrix, _GrapheneVec4, _GrapheneV
 
 module G_
 
-using ..GLib
-using ..GLib: Maybe, nothing_to_null
+using GObjects
+using GObjects: Maybe, nothing_to_null
+const GLib = GObjects
 using ..Graphene
 using ..Graphene: libgraphene
+
+GObjects.import_enum_types(@__MODULE__, Graphene)
 
 include("gen/graphene_methods")
 #include("gen/graphene_functions")

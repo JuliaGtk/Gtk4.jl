@@ -44,7 +44,7 @@ if VERSION >= v"1.11"
         :GPtrArray, :GSList, :GType, :GTypeInstance, :GValue, :GValueLike, :_GList, :_GSList,
         :_GValue,
         :bytestring, :check_err, :convert_if_not_null, :err_buf, :glist_iter, :gobject_ref,
-        :gtype_wrappers, :length_zt, :nothing_to_null, :string_or_nothing,
+        :gtype_wrappers, :import_enum_types, :length_zt, :nothing_to_null, :string_or_nothing,
         :register_g_type!, :register_g_type_provider!, :register_signals!,
         :register_signal_types!, :register_signal_provider!,
         :gtkdoc_const_url, :gtkdoc_enum_url, :gtkdoc_flags_url, :gtkdoc_method_url,
@@ -181,18 +181,38 @@ include("signals.jl")
 include("gen/gobject_structs")
 include("gen/gio_structs")
 
+"""
+    import_enum_types(into::Module, mods::Module...)
+
+Define in `into` a constant for each enum and flags type in `mods`. Generated code refers to
+these types by their unqualified names, and they are not exported. If more than one module in
+`mods` has a type with the same name, the first one is used.
+
+This must be called before anything in `into` uses the names.
+"""
+function import_enum_types(into::Module, mods::Module...)
+    seen = Set{Symbol}()
+    for mod in mods, name in names(mod, all=true)
+        (name in seen || !isdefined(mod, name)) && continue
+        T = getfield(mod, name)
+        if T isa DataType && T <: Union{CEnum.Cenum, BitFlag}
+            push!(seen, name)
+            Core.eval(into, :(const $name = $T))
+        end
+    end
+end
+
 module G_
 
 using ..GObjects
 using ...GObjects: libglib, libgobject, libgio
 
 const GLib = GObjects
-using ..GObjects: BookmarkFileError, ChecksumType, ConvertError, DateDMY, DateMonth, DateWeekday, ErrorType, FileError, IOChannelError, IOError, IOStatus, KeyFileError, LogWriterOutput, MarkupError, NormalizeMode, NumberParserError, OnceStatus, OptionArg, OptionError, RegexError, SeekType, ShellError, SliceConfig, SpawnError, TestFileType, TestLogType, TestResult, ThreadError, TimeType, TokenType, TraverseType, UnicodeBreakType, UnicodeScript, UnicodeType, UriError, UserDirectory, VariantClass, VariantParseError, BusType, ConverterResult, CredentialsType, DBusError, DBusMessageByteOrder, DBusMessageHeaderField, DBusMessageType, DataStreamByteOrder, DataStreamNewlineType, DriveStartStopType, EmblemOrigin, FileAttributeStatus, FileAttributeType, FileMonitorEvent, FileType, FilesystemPreviewType, IOErrorEnum, IOModuleScopeFlags, MemoryMonitorWarningLevel, MountOperationResult, NetworkConnectivity, NotificationPriority, PasswordSave, PollableReturn, ResolverError, ResolverRecordType, ResourceError, SocketClientEvent, SocketFamily, SocketListenerEvent, SocketProtocol, SocketType, TlsAuthenticationMode, TlsCertificateRequestFlags, TlsChannelBindingError, TlsChannelBindingType, TlsDatabaseLookupFlags, TlsError, TlsInteractionResult, UnixSocketAddressType, ZlibCompressorFormat, AsciiType, FileSetContentsFlags, FileTest, FormatSizeFlags, HookFlagMask, IOCondition, IOFlags, KeyFileFlags, LogLevelFlags, MainContextFlags, MarkupCollectType, MarkupParseFlags, OptionFlags, RegexCompileFlags, RegexMatchFlags, SpawnFlags, TestSubprocessFlags, TraverseFlags, UriFlags, UriHideFlags, UriParamsFlags, BindingFlags, ConnectFlags, IOCondition, ParamFlags, SignalFlags, SignalMatchType, TypeFlags, TypeFundamentalFlags, AppInfoCreateFlags, ApplicationFlags, AskPasswordFlags, BusNameOwnerFlags, BusNameWatcherFlags, ConverterFlags, DBusCallFlags, DBusCapabilityFlags, DBusConnectionFlags, DBusInterfaceSkeletonFlags, DBusMessageFlags, DBusObjectManagerClientFlags, DBusPropertyInfoFlags, DBusProxyFlags, DBusSendMessageFlags, DBusServerFlags, DBusSignalFlags, DBusSubtreeFlags, DriveStartFlags, FileAttributeInfoFlags, FileCopyFlags, FileCreateFlags, FileMeasureFlags, FileMonitorFlags, FileQueryInfoFlags, IOStreamSpliceFlags, MountMountFlags, MountUnmountFlags, OutputStreamSpliceFlags, ResolverNameLookupFlags, ResourceFlags, ResourceLookupFlags, SettingsBindFlags, SocketMsgFlags, SubprocessFlags, TestDBusFlags, TlsCertificateFlags, TlsDatabaseVerifyFlags, TlsPasswordFlags
 using ..GObjects: _GDate, _GEnumClass, _GEnumValue, _GFileAttributeInfo, _GFileAttributeInfoList,
     _GFlagsClass, _GFlagsValue, _GInputVector, _GInterfaceInfo, _GLogField, _GOptionEntry,
     _GOutputVector, _GSignalInvocationHint, _GSignalQuery, _GSource, _GString,
     _GTypeClass, _GTypeInfo, _GTypeInterface, _GTypeQuery, _GValue, bytestring, check_err,
-    convert_if_not_null, EcnCodePoint, err_buf, GAppLaunchContextLeaf, GApplicationLeaf,
+    convert_if_not_null, err_buf, GAppLaunchContextLeaf, GApplicationLeaf,
     GAsyncReadyCallback, GBufferedInputStreamLeaf, GBufferedOutputStreamLeaf, GByteArray,
     GBytesIconLeaf, GCancellableLeaf, GCharsetConverterLeaf, GCompareDataFunc,
     GConverterInputStreamLeaf, GConverterOutputStreamLeaf, GCredentialsLeaf,
@@ -217,6 +237,8 @@ using ..GObjects: _GDate, _GEnumClass, _GEnumValue, _GFileAttributeInfo, _GFileA
     length_zt, Maybe, nothing_to_null, string_or_nothing
 
 import Base: convert, copy, run
+
+GObjects.import_enum_types(@__MODULE__, GObjects)
 
 include("gen/glib_methods")
 include("gen/glib_functions")

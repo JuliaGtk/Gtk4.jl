@@ -49,10 +49,11 @@ using GObjects: libglib, libgobject, libgio
 using GObjects: bytestring, check_err, convert_if_not_null, err_buf, GAsyncReadyCallback, GError,
     GHashTable, length_zt, Maybe, nothing_to_null, string_or_nothing
 using ..GdkPixbufs
-using ..GdkPixbufs: Colorspace, InterpType, PixbufError, PixbufRotation, libgdkpixbuf
-
+using ..GdkPixbufs: libgdkpixbuf
 
 import Base: convert, copy
+
+GObjects.import_enum_types(@__MODULE__, GdkPixbufs)
 
 include("gen/gdkpixbuf_methods")
 include("gen/gdkpixbuf_functions")
